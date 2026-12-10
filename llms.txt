@@ -186,6 +186,7 @@ owner the link, then pass the code they send back exactly as sent.
 
 Complete readable pages:
 
+- Sovereignty guide (Markdown): https://docs.tinycloud.xyz/hosting/sovereignty.md
 - MCP reference (Markdown): https://docs.tinycloud.xyz/cli/mcp.md
 - Delegated exploration guide (Markdown): https://docs.tinycloud.xyz/guides/access-and-explore-my-tinycloud.md
 - Hosted MCP operations guide (Markdown): https://docs.tinycloud.xyz/hosting/mcp.md

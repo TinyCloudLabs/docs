@@ -35,6 +35,12 @@ The node is the same Rust binary and image that TinyCloud's hosted service runs.
 
 ## Run TinyCloud on your Mac or Linux computer
 
+### Install with your agent
+
+If you use a coding or terminal agent on your computer (such as Claude Code, Codex, Gemini CLI, Cursor, OpenCode, or OpenClaw), paste this prompt:
+
+> I want to run my own TinyCloud node locally on this computer so my data stays on my machine and my agents can use it. Read https://docs.tinycloud.xyz/hosting/sovereignty.md, explain in plain words what it installs and where my data and node key live, ask before running commands, and walk me through setting it up step by step.
+
 ### Install
 
 On a Mac, with [Homebrew](https://brew.sh):
@@ -53,7 +59,7 @@ tinycloud setup
 
 Homebrew installs the TinyCloud CLI and the node together. `tinycloud setup` installs the node as a background service for your user, starts it on `127.0.0.1`, and asks whether to make it your default node. Answer yes and the CLI pins your node's identity (its DID) in your profile. The node starts again when you log in and restarts if it stops unexpectedly.
 
-On a Mac, the node keeps your content in a `Storage.noindex` folder, so Spotlight leaves it out of search.
+On a Mac, your space data lives inside a `Storage.noindex` subfolder of the node's data directory so Spotlight leaves it out of search, and the node key is stored in the macOS Keychain (or an encrypted key file on Linux). Run `tinycloud node status` at any time to see the exact config and data paths on your machine.
 
 ### Day to day
 
@@ -99,6 +105,8 @@ This asks for a passphrase and writes a sealed backup of the node key. Keep the 
 **If you lose the node key.** The node key is what makes your node that node. With the backup you can restore it, and the node comes back with the same identity and data. Without the key the node cannot start as itself again, and the data it holds can no longer be read. Treat the node and its data as gone.
 
 ## Agents on your computer use your node
+
+When you ask a local agent to walk through setup, it starts from the single entry point above, explains what will be installed and where data and keys live, asks before running commands, and follows the CLI's own step-by-step output across `tinycloud setup`, `tinycloud node status`, `tinycloud node doctor`, and `tinycloud node key backup`.
 
 Once TinyCloud is installed and running on your computer, coding agents that work through the TinyCloud CLI or its [local MCP server](/cli/mcp#configure-local-stdio) use your node. They read the same CLI profile you set up, so they connect to the node whose DID `tinycloud setup` pinned, on this computer, with nothing to configure per agent. What they store goes to your node.
 
