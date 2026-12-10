@@ -1,18 +1,17 @@
 ---
 title: "Data Vault"
-description: "Unlock the vault, store encrypted values, and share them."
+description: "Store encrypted values with your encryption network and share them."
 icon: "lock"
 sidebarTitle: "Data Vault"
 ---
 
 Use the data vault when you want to encrypt KV values before storage instead
-of sending plain TinyCloud KV. This page describes the wallet-derived flow;
-network-backed vaults use a separate node-mediated key-release path. Check
-which mode your app configures before assuming only its endpoints hold keys.
-For both trust boundaries and the public/primary space split, see
+of sending plain TinyCloud KV. The vault encrypts each value locally and seals
+its key to your encryption network; reading it back uses a node-mediated
+decrypt on that network. For the trust boundary, see
 [Data Vault](/concepts/data-vault).
 
-## Unlock the vault
+## Sign in
 
 ```typescript
 import { PrivateKeySigner, TinyCloudNode } from "@tinycloud/node-sdk";
@@ -41,18 +40,13 @@ const tc = new TinyCloudNode({
 });
 
 await tc.signIn();
-await tc.vault.unlock(signer);
 ```
 
-The manifest declares the permissions the unlock, store and read examples use:
+The vault is ready as soon as you sign in. The manifest declares the
+permissions the store and read examples use:
 reading and writing vault entries under `medical/`, and decrypting with your
 default encryption network, which `vault.get` needs. See
 [Declare what your app uses](/reference/protocol/app-manifests#declare-what-your-app-uses).
-
-In wallet-derived mode, unlocking derives encryption keys locally. The same
-wallet signing material produces the same vault keys again later, so the
-encrypted data remains readable across sessions. This statement does not
-describe network-backed key custody.
 
 ## Store and read values
 
@@ -71,26 +65,21 @@ decrypting clients can still see and retain plaintext.
 
 ## Share encrypted data
 
-To share a vault entry, grant the recipient access to the entry key and add a
-delegation for the same path scope.
+To share a vault entry, give the recipient a delegation that covers reading
+the entry and decrypting on your encryption network. The recipient passes the
+delegated KV to `getShared`.
 
 ```typescript
-// Assuming alice and bob are signed-in TinyCloudNode instances.
-await alice.vault.reencrypt("medical/records", bob.did);
-
-const delegation = await alice.createDelegation({
-  delegateDID: bob.did,
-  path: "",
-  actions: ["tinycloud.kv/get", "tinycloud.kv/metadata"],
-  expiryMs: 24 * 60 * 60 * 1000,
-});
-
+// Assuming alice and bob are signed-in TinyCloudNode instances and
+// `delegation` is Alice's delegation to Bob for the entry.
 const access = await bob.useDelegation(delegation);
-await bob.vault.unlock(new PrivateKeySigner("0x..."));
 const shared = await bob.vault.getShared(alice.did, "medical/records", {
   kv: access.kv,
 });
 ```
+
+An entry stored in another format reads as an `UNSUPPORTED_FORMAT` error
+that names the entry. Delete it and store the value again with `put`.
 
 ## CLI
 
@@ -98,7 +87,6 @@ All `tc vault` commands require `--private-key <hex>` or `TC_PRIVATE_KEY`,
 because the CLI resolves a private key before running vault operations.
 
 ```bash
-tc vault unlock
 tc vault put api-key "sk_live_abc123"
 tc vault get api-key
 tc vault list --prefix credentials/
@@ -108,12 +96,10 @@ tc vault delete api-key
 
 ## When to use this page
 
-Use this flow for wallet-derived encrypted KV and review key custody before
-using it for sensitive data. If you only need plain TinyCloud KV, use the
+Use this flow for encrypted KV backed by your encryption network. If you only need plain TinyCloud KV, use the
 [KV guide](/guides/kv-storage) instead.
 
 ## Source note
 
-The vault API names and the unlock/share flow come from the JS SDK and its
-WASM bindings. This guide stays on the usage path and leaves the trust model to
+The vault API names and the store/share flow come from the JS SDK. This guide stays on the usage path and leaves the trust model to
 the concept page.
