@@ -258,6 +258,7 @@ Complete readable pages:
 - `/cli/diagnostics`
 - `/hosting/overview`
 - `/hosting/mcp` - Deploy the OAuth-protected hosted MCP resource
+- `/hosting/sovereignty` - Run your own node on your Mac, Linux computer or server
 - `/hosting/configuration`
 - `/hosting/docker`
 - `/hosting/databases`
