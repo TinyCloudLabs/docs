@@ -12,7 +12,7 @@ format may change in a minor release.
 
 A local replica is a durable, ETag-indexed read-only copy of the latest values under one KV
 prefix. Sync it while online, then read that prefix locally both while offline and to speed up repeated online reads (`replication: { enabled: true }` serves covered `kv.get()` and `kv.list()` calls from local storage, cutting latency and node read traffic).
-It is not offline writes, and it is not a replica of SQL data. See [Data access best practices](/guides/data-access-best-practices) for pairing local replicas with [Write Hooks](/guides/write-hooks).
+It is not offline writes, and it is not a replica of SQL data. See [Data Access Best Practices](/guides/data-access-best-practices) for pairing local replicas with [Write Hooks](/guides/write-hooks).
 
 ## Requirements
 
