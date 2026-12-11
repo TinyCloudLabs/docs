@@ -81,6 +81,8 @@ function notes(capability) {
   return capability.notes
     ? capability.notes
         .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
         .replaceAll("|", "\\|")
         .replaceAll("{", "&#123;")
         .replaceAll("}", "&#125;")

@@ -9,7 +9,7 @@ icon: "list-tree"
 This page is the source-attributed implementation reference for capability action names and status in the canonical `tinycloud-node` registry. For the authorization model behind these names, see [Capabilities](/concepts/capabilities).
 
 <Info>
-  Synced from canonical registry version 1 at [`1671b0f`](https://github.com/TinyCloudLabs/tinycloud-node/blob/1671b0f26e55bffba595ed4804db92975248d8cf/capabilities.json) (source SHA-256 `6571be19d0f727a7074f8d1a0f7c59151b506fbd843ff005678be16b37b526da`). The registry contains 41 active actions, 3 deprecated aliases, and 6 reserved actions.
+  Synced from canonical registry version 1 at [`b76fde3`](https://github.com/TinyCloudLabs/tinycloud-node/blob/b76fde3fb879c1cb8f2bb029350263024b2e2a73/capabilities.json) (source SHA-256 `6571be19d0f727a7074f8d1a0f7c59151b506fbd843ff005678be16b37b526da`). The registry contains 41 active actions, 3 deprecated aliases, and 6 reserved actions.
 </Info>
 
 ## Ability syntax
@@ -68,7 +68,7 @@ The ability states **what** a delegate may do. The resource URI and capability c
 | `tinycloud.encryption/key.create` | active | — | — |
 | `tinycloud.encryption/key.delete` | active | — | — |
 | `tinycloud.encryption/key.unblock` | active | — | — |
-| `tinycloud.encryption/member.admit` | reserved | — | The owner's admission of a threshold member, invoked on POST /threshold/<N>/member-attestation. Reserved: that route is not mounted yet, so no node dispatch code serves this ability. |
+| `tinycloud.encryption/member.admit` | reserved | — | The owner's admission of a threshold member, invoked on POST /threshold/&lt;N&gt;/member-attestation. Reserved: that route is not mounted yet, so no node dispatch code serves this ability. |
 | `tinycloud.encryption/network.create` | active | — | — |
 | `tinycloud.encryption/network.revoke` | active | — | — |
 
@@ -106,10 +106,10 @@ The ability states **what** a delegate may do. The resource URI and capability c
 
 | Ability | Status | Relationship | Registry note |
 | --- | --- | --- | --- |
-| `tinycloud.space/create` | active | — | Invoked by the SDK against /invoke (SpaceService.ts create(); TinyCloud.ts lazy public-space create). The node authorizes it via the delegation chain in the invocation-verification path (not via accepted_actions), but there is NO dedicated side-effect handler — db.rs invocation match falls through (_ => &#123;&#125;). Real space creation happens through space/host. 409/404 the SDK sees come from the space-existence check (TxError::SpaceNotFound), not a create handler. |
+| `tinycloud.space/create` | active | — | Invoked by the SDK against /invoke (SpaceService.ts create(); TinyCloud.ts lazy public-space create). The node authorizes it via the delegation chain in the invocation-verification path (not via accepted_actions), but there is NO dedicated side-effect handler — db.rs invocation match falls through (_ =&gt; &#123;&#125;). Real space creation happens through space/host. 409/404 the SDK sees come from the space-existence check (TxError::SpaceNotFound), not a create handler. |
 | `tinycloud.space/delete` | active | — | POST /space/purge and /space/purge/status require direct owner-PKH proof on one exact SpaceId/space resource; delegated grants and wildcards cannot authorize them. |
 | `tinycloud.space/host` | active | — | Creates the space: a space/host delegation inserts the space row in transact() (tinycloud-core/src/db.rs ~818, matched on Delegation events). |
-| `tinycloud.space/info` | active | — | Invoked by the SDK (SpaceService.ts getSpaceInfo; TinyCloud.ts probe-before-create). Authorized via the delegation chain; no dedicated node side-effect handler. A nonexistent space yields TxError::SpaceNotFound -> 404, which is exactly the SDK's existence probe. |
+| `tinycloud.space/info` | active | — | Invoked by the SDK (SpaceService.ts getSpaceInfo; TinyCloud.ts probe-before-create). Authorized via the delegation chain; no dedicated node side-effect handler. A nonexistent space yields TxError::SpaceNotFound -&gt; 404, which is exactly the SDK's existence probe. |
 | `tinycloud.space/list` | active | — | POST /space/list enumerates owned local live and purging spaces using a direct owner-PKH invocation. Delegated and session signers cannot invoke this lifecycle route. |
 | `tinycloud.space/retire-owner` | active | — | POST /space/retire-owner accepts only direct owner-PKH proof on the bare canonical owner DID and records permanent retirement. |
 
