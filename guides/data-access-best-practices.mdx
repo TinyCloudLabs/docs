@@ -1,0 +1,283 @@
+---
+title: "Data Access Best Practices"
+description: "Use write hooks, KV delta sync, local replicas, SQLite queries, and batched operations so apps and agents stay fast without polling loops or N+1 scans."
+icon: "gauge-high"
+sidebarTitle: "Data Access Best Practices"
+---
+
+Design apps, backend workers, and CLI agents to pull only what changed when it changes. Prefer push notifications, incremental change feeds, read-through replicas, SQL queries, and bounded batches over periodic `list()` scans and single-key fetch loops.
+
+## Quick pattern summary
+
+| Need | Preferred approach | Avoid |
+| --- | --- | --- |
+| React to writes in an app or worker | `tc.hooks.subscribe()` with `onReady` catch-up via `tc.kv.changes()` | Tight `setInterval` polling on `kv.list()` or `kv.get()` |
+| React to writes on a backend | `tc.hooks.register()` webhook ([Write Hooks](/guides/write-hooks)) | Cron jobs scanning whole prefixes |
+| React to updates from a CLI agent | `tinycloud watch` foreground or background service | Shell `while` loops over `kv list` / `feed list` |
+| Catch up on a KV prefix | `tc.kv.changes()` with a stored `cursor` | Periodic `kv.list()` + `batchHead()` / `batchGet()` |
+| Repeated reads in browser, Node, or CLI | Read-through [Local Replicas](/guides/local-replicas) or ETag-keyed cache | `{ source: "network" }` on hot render or request paths |
+| Structured or queryable collection (>10–20 items) | SQLite via `tc.sql.db("main")` in one query | `kv.list()` + *N* individual `kv.get()` calls |
+| Hydrate a known list of KV keys | `tc.kv.batchGet()` / `tc.kv.batchHead()` (max 100 keys/call) | Parallel single-key `xargs` loops or post-put `kv.get()` |
+| Authenticate across requests or worker jobs | Persist and reuse `restoreSession()` / `useDelegation()` | Signing in or minting throwaway keys per request |
+
+## Prefer push over polling
+
+### Live SSE streams with `onReady` catch-up
+
+Use `tc.hooks.subscribe()` in browsers and long-lived Node workers instead of polling on a timer. Because SSE only delivers live events from the moment the stream becomes ready, pass `onReady` to reconcile missed changes via `tc.kv.changes()` both on startup and after any automatic reconnect or renewal:
+
+```typescript
+import { TinyCloudNode } from "@tinycloud/node-sdk";
+
+const tc = new TinyCloudNode({
+  privateKey: process.env.WALLET_PRIVATE_KEY!,
+  host: "https://node.tinycloud.xyz",
+  autoCreateSpace: true,
+  manifest: {
+    app_id: "com.example.notes",
+    name: "Notes",
+    space: "notes",
+    prefix: "",
+    defaults: false,
+    permissions: [
+      { service: "tinycloud.hooks", path: "kv/notes", actions: ["subscribe"] },
+      // tinycloud.kv/sync is an explicit capability; "*" never implies it.
+      { service: "tinycloud.kv", path: "notes/", actions: ["get", "sync"] },
+    ],
+  },
+});
+
+await tc.signIn();
+
+let syncCursor: string | undefined;
+let syncing = false;
+
+async function syncNotesDelta() {
+  if (syncing) return;
+  syncing = true;
+  try {
+    let more = true;
+    while (more) {
+      const page = await tc.kv.changes({ prefix: "notes/", cursor: syncCursor, limit: 100 });
+      if (!page.ok) {
+        if (page.error.code === "KV_SYNC_RESET_REQUIRED") {
+          syncCursor = undefined;
+          continue;
+        }
+        throw new Error(page.error.message);
+      }
+
+      for (const change of page.data.changes) {
+        if (change.deleted) {
+          removeFromLocalCache(change.key);
+        } else if (getCachedEtag(change.key) !== change.etag) {
+          const item = await tc.kv.get(change.key);
+          if (item.ok) setLocalCache(change.key, item.data.data, item.data.headers.etag);
+        }
+      }
+
+      syncCursor = page.data.cursor;
+      more = page.data.more;
+    }
+  } finally {
+    syncing = false;
+  }
+}
+
+const controller = new AbortController();
+const stream = tc.hooks.subscribe(
+  [
+    {
+      space: tc.spaceId!,
+      service: "kv",
+      pathPrefix: "notes",
+      abilities: ["tinycloud.kv/put", "tinycloud.kv/del"],
+    },
+  ],
+  {
+    signal: controller.signal,
+    onReady: () => {
+      void syncNotesDelta();
+    },
+  },
+);
+
+for await (const event of stream) {
+  console.log(event.ability, event.path);
+  await syncNotesDelta();
+}
+```
+
+`onReady` runs each time the server confirms the stream is ready without emitting a synthetic write event into the `for await` loop.
+
+### Backend webhooks
+
+For serverless endpoints or backends that do not keep an SSE connection open, register a durable webhook with `tc.hooks.register()` and verify `X-TinyCloud-Signature` over the raw request body. See [Write Hooks](/guides/write-hooks).
+
+### CLI agents: `tinycloud watch`
+
+For CLI workflows that respond to Feed responses, Courier events, or credential expiry alerts, run `tinycloud watch` (or install it as a systemd/launchd background service with `--install-service`) instead of polling TinyCloud CLI commands in a shell loop:
+
+```sh
+tinycloud watch --sources feed,courier,auth --runner '["node","./handle-event.js"]'
+```
+
+Use `--once` when an agent just needs a single pass on startup, and `--webhook` when events should be delivered over HTTP.
+
+### Fallback polling rules
+
+If an environment cannot keep an SSE stream or webhook open and must fall back to periodic checks:
+
+- keep the baseline poll interval at **5 minutes or longer** (`>= 300_000` ms)
+- in browsers, pause timers while `document.visibilityState !== "visible"` and sync once when `visibilitychange` returns the tab to the foreground
+- apply **exponential backoff with jitter** after transient errors or repeated unchanged responses (`changes.length === 0`)
+
+```typescript
+const MIN_POLL_MS = 5 * 60 * 1000;
+const MAX_BACKOFF_MS = 30 * 60 * 1000;
+let idleOrErrorStreak = 0;
+
+function nextDelayMs(): number {
+  const backoff = Math.min(MAX_BACKOFF_MS, MIN_POLL_MS * 2 ** idleOrErrorStreak);
+  return backoff + Math.floor(Math.random() * 10_000);
+}
+```
+
+## Sync KV prefixes incrementally with `tc.kv.changes()`
+
+Never scan a KV prefix on a schedule with repeated `kv.list()` plus `batchHead()` or `batchGet()` calls. Persist the opaque `cursor` returned by `tc.kv.changes()` and fetch only keys created, updated, or deleted since that cursor.
+
+- Always include `prefix` (non-empty) or call `tc.kv.withPrefix("notes").changes({ cursor })`, which returns keys relative to the prefix.
+- Keep paging while `page.data.more` is `true` using the returned `page.data.cursor`.
+- Only call `kv.get()` or `batchGet()` for entries where `deleted === false` and your cached ETag differs from `change.etag`.
+- If the node returns `KV_SYNC_RESET_REQUIRED` (HTTP 410), discard the saved cursor (`undefined`) and run a clean re-sync from the start.
+
+<Note>
+**Explicit capability required:** `tc.kv.changes()` invokes `tinycloud.kv/sync`. Neither `*` nor `tinycloud.kv/*` implies `tinycloud.kv/sync`, so declare `"sync"` explicitly in your app manifest or delegation grants. See the [Capability registry](/reference/protocol/capabilities).
+</Note>
+
+## Cache reads with local replicas and ETags
+
+Turn on SDK read-through replication so repeated `kv.get()` and `kv.list()` calls under covered prefixes read locally from encrypted IndexedDB in the browser or SQLite in Node instead of hitting the node on every render or handler invocation:
+
+```typescript
+// Browser
+import { TinyCloudWeb, registerBrowserReplica } from "@tinycloud/web-sdk";
+import { browserReplicaPlugin } from "@tinycloud/web-sdk/replica";
+
+registerBrowserReplica(browserReplicaPlugin);
+
+const tcw = new TinyCloudWeb({
+  provider,
+  tinycloudHosts: ["https://node.tinycloud.xyz"],
+  manifest: {
+    app_id: "com.example.notes",
+    name: "Notes",
+    space: "notes",
+    prefix: "",
+    defaults: false,
+    permissions: [
+      { service: "tinycloud.kv", path: "notes/", actions: ["get", "put"] },
+    ],
+  },
+  replication: {
+    enabled: true,
+    prefixes: ["notes/"],
+  },
+});
+```
+
+```typescript
+// Node.js
+import { TinyCloudNode, sqliteReplicaStorage } from "@tinycloud/node-sdk";
+
+const tc = new TinyCloudNode({
+  privateKey: process.env.WALLET_PRIVATE_KEY!,
+  host: "https://node.tinycloud.xyz",
+  manifest: {
+    app_id: "com.example.notes",
+    name: "Notes",
+    space: "notes",
+    prefix: "",
+    defaults: false,
+    permissions: [
+      { service: "tinycloud.kv", path: "notes/", actions: ["get", "put"] },
+    ],
+  },
+  replication: {
+    enabled: true,
+    prefixes: ["notes/"],
+    storage: sqliteReplicaStorage({ dir: "./.tinycloud-replicas" }),
+  },
+});
+```
+
+For lower-level or dedicated cache control, use `@tinycloud/replica` (`Replica` / `openReplica`). See [Local Replicas](/guides/local-replicas) for prefix rules, storage budgets, and security semantics.
+
+- **Avoid `{ source: "network" }` on hot paths.** Pass `{ source: "network" }` only when authoritative network freshness is strictly required (for example, existence checks or conflict recovery), never inside list views or frequent UI reads.
+- **Cache by ETag.** Store `result.data.headers.etag` returned by `kv.get()`, `kv.head()`, `kv.batchHead()`, `kv.put()`, and `kv.changes()`. Skip full payload downloads whenever the ETag matches your cache.
+
+## Choose SQLite vs. KV upfront
+
+Using KV to store dozens or hundreds of queryable JSON records turns every screen load into `kv.list()` followed by *N* `kv.get()` requests. Put structured or searchable collections in SQLite so the entire filter, sort, join, or page runs in one `sql.query()` round trip.
+
+| Workload | Use | Why |
+| --- | --- | --- |
+| Structured records, filters, sorting, joins, or >10–20 items | SQLite (`tc.sql.db("main")`) | Executes in one query with indexes and transactions instead of N+1 KV scans |
+| Documents, binary blobs, media, user preferences, sync checkpoints | KV (`tc.kv`) | Optimized for direct key lookup, conditional CAS writes (`ifMatch`), and prefix change feeds |
+| Large blobs that also need search, tags, or sorting | Hybrid (KV blobs + SQLite index) | Keep payloads in KV and store keys, metadata, and ETags in SQLite so listings run in SQL |
+
+Declare SQLite schema migrations upfront at initialization instead of scanning prefixes to rebuild app state on every startup; see [SQL schema and migrations](/guides/sql-schema-and-migrations).
+
+## Batch intentionally and skip extra round trips
+
+- **Use `batchGet()` and `batchHead()` for bounded initial hydration.** Both accept up to **100 keys** per invocation (`{ results: Array<{ key, result }>, count }`). Chunk key arrays into slices of `<= 100` for initial cold hydration or selective refreshes—never call `batchGet()` or `batchHead()` inside a polling loop:
+
+```typescript
+const CHUNK_SIZE = 100;
+
+async function hydrateMissingKeys(keys: string[]) {
+  const hydrated = new Map<string, unknown>();
+  for (let i = 0; i < keys.length; i += CHUNK_SIZE) {
+    const chunk = keys.slice(i, i + CHUNK_SIZE);
+    const batch = await tc.kv.batchGet(chunk);
+    if (!batch.ok) throw new Error(batch.error.message);
+    for (const item of batch.data.results) {
+      if (item.result.ok) {
+        hydrated.set(item.key, item.result.data.data);
+      }
+    }
+  }
+  return hydrated;
+}
+```
+
+- **Use `batchPut()`** when writing multiple independent KV entries together instead of issuing separate requests in a loop.
+- **Avoid parallel single-key `xargs` shell loops.** Piping `tinycloud kv list` into `xargs -P ... tinycloud kv get` launches one network invocation per record. When workflows need structured querying or multi-key retrieval, maintain a SQLite index (`tinycloud sql query`) or use SDK `batchGet()` / `changes()`.
+- **Do not read back after `kv.put()`.** `tc.kv.put(key, value)` already returns `KVResponse<void>` containing the committed `headers.etag`. Save that returned ETag directly instead of issuing a follow-up `kv.get()` or `kv.head()`:
+
+```typescript
+const written = await tc.kv.put("notes/today.json", payload, {
+  ifMatch: cachedEtag,
+});
+if (written.ok) {
+  cachedEtag = written.data.headers.etag;
+}
+```
+
+- Use `ifMatch` or `ifNoneMatch: "*"` for optimistic concurrency rather than performing a `get()` check before writing.
+
+## Reuse sessions and delegations across requests
+
+Creating a fresh session or minting throwaway signing keys inside short request loops adds avoidable auth overhead and extra delegation hops.
+
+- **Browser (`TinyCloudWeb`):** Leave `persistSession: true` enabled with an environment-specific `sessionStorageKeyPrefix`, and reuse `tc.restoreSession()` / `tc.signIn()` across page loads. See [Web sign-in](/guides/authentication/web).
+- **Node backends & workers (`TinyCloudNode`):** Persist `tc.restorableSession` securely once and call `tc.restoreSession(savedSession)` in stateless handlers or worker processes. See [Node sign-in](/guides/authentication/node).
+- **Delegated access:** Call `tc.useDelegation(delegation)` once per active process or worker and reuse the returned `DelegatedAccess` instance across operations until the grant approaches expiry. See [Delegations](/guides/delegations).
+
+## Next steps
+
+- [Write Hooks](/guides/write-hooks)
+- [Local Replicas](/guides/local-replicas)
+- [KV basic operations](/guides/kv/basic-operations)
+- [SQL schema and migrations](/guides/sql-schema-and-migrations)

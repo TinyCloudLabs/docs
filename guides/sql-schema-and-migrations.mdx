@@ -73,6 +73,7 @@ Those two forms target the same database.
 - do not run cold `CREATE TABLE` or `ALTER TABLE` in a request path
 - do not copy app-specific schema bootstrap helpers between apps
 - do not treat mirrored indexes as canonical data without saying so
+- do not store queryable or multi-item structured collections (>10–20 records) in KV only to reconstruct them with `kv.list()` and *N* `kv.get()` calls; use SQLite tables and see [Data access best practices](/guides/data-access-best-practices)
 
 ## Source note
 

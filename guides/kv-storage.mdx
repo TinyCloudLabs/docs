@@ -10,6 +10,7 @@ TinyCloud KV is the direct read/write API for data inside a space. Use it when y
 ## Start here
 
 - For a focused walk-through of `put`, `get`, `list`, `head`, and `delete`, go to [KV basic operations](/guides/kv/basic-operations).
+- For patterns that avoid polling loops, N+1 scans, and extra reads, read [Data access best practices](/guides/data-access-best-practices).
 - For exact method signatures and return types, use the TypeScript declarations shipped with your installed SDK. The [Web client overview](/reference/sdk/web) and [Node client overview](/reference/sdk/node) cover the primary client surfaces.
 
 ## What KV is good for
@@ -24,6 +25,7 @@ TinyCloud KV is the direct read/write API for data inside a space. Use it when y
 - KV values live inside the user's TinyCloud space.
 - The same `tc.kv` surface exists in both SDKs.
 - Space naming and key naming are separate concerns.
+- For structured or queryable collections larger than 10–20 items, store records in [SQLite](/guides/sql-schema-and-migrations) instead of scanning with `kv.list()` and per-key `kv.get()`; see [Data access best practices](/guides/data-access-best-practices).
 - When the account's storage is full, reads keep working and `put` returns a
   failed result with `error.code` `STORAGE_QUOTA_EXCEEDED`, or
   `STORAGE_LIMIT_REACHED` when one value is larger than the space left. Keep

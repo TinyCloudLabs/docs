@@ -81,7 +81,8 @@
               "guides/kv-storage",
               "guides/local-replicas",
               "guides/kv/basic-operations",
-              "guides/sql-schema-and-migrations"
+              "guides/sql-schema-and-migrations",
+              "guides/data-access-best-practices"
             ]
           },
           {

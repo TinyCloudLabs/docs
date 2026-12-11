@@ -10,9 +10,9 @@ sidebarTitle: "Local Replicas (Beta)"
 format may change in a minor release.
 </Note>
 
-A local replica is a durable, read-only copy of the latest values under one KV
-prefix. Sync it while online, then read that prefix from the device while offline.
-It is not offline writes, and it is not a replica of SQL data.
+A local replica is a durable, ETag-indexed read-only copy of the latest values under one KV
+prefix. Sync it while online, then read that prefix locally both while offline and to speed up repeated online reads (`replication: { enabled: true }` serves covered `kv.get()` and `kv.list()` calls from local storage, cutting latency and node read traffic).
+It is not offline writes, and it is not a replica of SQL data. See [Data access best practices](/guides/data-access-best-practices) for pairing local replicas with [Write Hooks](/guides/write-hooks).
 
 ## Requirements
 
@@ -68,8 +68,8 @@ named after that prefix unless you supply `--replica`:
 tc --profile device replica sync --prefix notes/
 ```
 
-Later, run `tc --profile device replica sync` again to poll for updates and
-deletes. The configured source host, space, and prefix are fixed for that
+Later, run `tc --profile device replica sync` again to pull incremental updates and
+deletes (for example on demand or when triggered by a change event, rather than in a tight loop). The configured source host, space, and prefix are fixed for that
 replica. Use a different `--replica` name if you need a different scope.
 
 ### 3. Read while offline
@@ -464,8 +464,8 @@ await replica.close();
 `principal` is the signed-in user's identity DID and partitions data for users
 sharing a browser origin; it is not an authorization check. The grant and the
 node authorize sync. Browser data is stored in IndexedDB through a dedicated
-worker. Browser `get` and `list` are explicitly local; call `sync()` to poll
-for updates. Browser sync requires Web Locks (`navigator.locks`); without it,
+worker. Browser `get` and `list` are explicitly local; call `sync()` to pull
+incremental updates (for instance after a [write hook](/guides/write-hooks) notification or an explicit refresh). Browser sync requires Web Locks (`navigator.locks`); without it,
 `sync()` rejects with `RUNTIME_UNSUPPORTED`, but an existing replica can still
 be read. If a browser does not support IndexedDB, opening the replica fails
 instead of silently switching to non-durable in-memory storage.
@@ -503,7 +503,5 @@ instead of silently switching to non-durable in-memory storage.
 - **Known node limitations being tracked (TC-735):** on Postgres, blob uploads
   run inside the per-space write lock, so uploads can slow other writes in
   that space.
-- Remote refresh is polling through `sync()`; there is no remote push or watch
-  API. In the browser, `onCommitted` reports only local commits from other
-  tabs.
+- Remote refresh is pull-based delta sync through `sync()`; pair it with [Write Hooks](/guides/write-hooks) (`tc.hooks.subscribe` or webhooks) to trigger refreshes on remote writes instead of tight polling loops. In the browser, `onCommitted` reports only local commits from other tabs.
 - Replicas are read-only. Offline writes are not supported.

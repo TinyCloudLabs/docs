@@ -43,6 +43,8 @@ const tc = new TinyCloudNode({
     defaults: false,
     permissions: [
       { service: "tinycloud.hooks", path: "sql/main.db", actions: ["subscribe"] },
+      { service: "tinycloud.hooks", path: "kv/notes", actions: ["subscribe"] },
+      { service: "tinycloud.kv", path: "notes/", actions: ["get", "sync"] },
       {
         service: "tinycloud.hooks",
         path: "kv/documents",
@@ -73,6 +75,46 @@ for await (const event of stream) {
 ```
 
 `subscribe()` is live-only. It does not replay missed events after reconnect.
+
+Pass `onReady` to catch up via `tc.kv.changes()` initially and whenever the stream reconnects or renews (note that `tinycloud.kv/sync` must be explicitly declared in your manifest or grant):
+
+```typescript
+let cursor: string | undefined;
+
+async function catchUpNotes() {
+  let more = true;
+  while (more) {
+    const page = await tc.kv.changes({ prefix: "notes/", cursor, limit: 100 });
+    if (!page.ok) break;
+    // Apply page.data.changes (put/delete) to local state
+    cursor = page.data.cursor;
+    more = page.data.more;
+  }
+}
+
+const kvStream = tc.hooks.subscribe(
+  [
+    {
+      space: tc.spaceId!,
+      service: "kv",
+      pathPrefix: "notes",
+      abilities: ["tinycloud.kv/put", "tinycloud.kv/del"],
+    },
+  ],
+  {
+    onReady: () => {
+      void catchUpNotes();
+    },
+  },
+);
+
+for await (const event of kvStream) {
+  console.log(event.ability, event.path);
+  await catchUpNotes();
+}
+```
+
+For end-to-end patterns combining hooks, `tc.kv.changes()`, and local caches, see [Data access best practices](/guides/data-access-best-practices).
 
 ## Register a webhook
 
