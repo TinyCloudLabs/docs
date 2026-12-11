@@ -21,9 +21,9 @@ hosted service use HTTPS.
 How data is handled:
 - The node that hosts your space can read ordinary records (KV and SQL) so it
   can serve them to the apps you approve.
-- The Data Vault encrypts values on your device before they're stored. In
-  wallet-derived mode, the SDK decrypts locally. In network-backed mode, keys
-  are released through a key service.
+- The Data Vault encrypts values on your device before they're stored, sealing
+  each entry's key to your encryption network and using a node-mediated
+  key-release request before local decryption.
 - Hosted MCP handles requests and results in readable form, including any
   secrets it's asked to use, as it passes them between the assistant and your
   space. The local CLI or stdio server takes hosted MCP out of that path.

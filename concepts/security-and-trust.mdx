@@ -21,11 +21,10 @@ themselves encrypt content or make the service unable to read it. The
   ordinary node operator can read it. A space is an authorization boundary,
   not an encryption boundary.
 - **Application E2EE:** this requires encryption before storage and keys
-  available only to the intended endpoints. The SDK's wallet-derived vault
-  mode encrypts and decrypts locally. Network-backed vault mode also encrypts
-  values locally, but uses a node-mediated key-release/decrypt flow: its key
-  service is an additional trust boundary. Do not describe both modes as
-  “only the user can decrypt.” See [Data Vault](/concepts/data-vault).
+  available only to the intended endpoints. The SDK's vault encrypts values
+  locally and uses a node-mediated key-release/decrypt flow on the user's
+  encryption network: its key service is an additional trust boundary. See
+  [Data Vault](/concepts/data-vault).
 - **Authorized clients:** a client, agent or recipient that receives
   plaintext can retain or disclose it. An AI provider's handling of tool
   results is a separate trust decision. Expiry and revocation stop future
