@@ -55,10 +55,13 @@ const headResult = await tc.kv.head('profile');
 const deleteResult = await tc.kv.delete('profile');
 ```
 
-Use `head()` when you only need metadata, and `delete()` when the record should be removed entirely.
+Use `head()` when you only need metadata, and `delete()` when the record should be removed entirely. Because `put()` already returns the committed `headers.etag` in its response, keep that value locally instead of following every write with `get()`, and use `batchGet()`, `changes()`, or write hooks when syncing multiple keys.
 
 ## Next step
 
+- [Data access best practices](/guides/data-access-best-practices)
+- [Write Hooks](/guides/write-hooks)
+- [Local Replicas](/guides/local-replicas)
 - [Spaces](/guides/spaces)
 - [Web SDK reference](/reference/sdk/web)
 - [Node SDK reference](/reference/sdk/node)

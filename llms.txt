@@ -202,6 +202,15 @@ Complete readable pages:
 - `/start/protocol` - Capability, manifest, and delegation vocabulary
 - `/start/operator` - CLI, hosting, OpenKey, and troubleshooting path
 
+## Data access best practices
+
+- Subscribe to live changes instead of polling: use `tc.hooks.subscribe()` (SSE + `onReady` catch-up via `tc.kv.changes()`), `tc.hooks.register()` webhooks for backends, and `tinycloud watch` for CLI agents; when fallback polling is unavoidable, keep intervals `>= 5` minutes, pause when hidden, and back off exponentially.
+- Sync KV prefixes by delta with `tc.kv.changes()` and an explicit `tinycloud.kv/sync` capability (never implied by `*`) rather than periodic `kv.list()` + `batchHead()` / `batchGet()` scans.
+- Turn on read-through [local replicas](/guides/local-replicas) (`replication: { enabled: true }`) or ETag-keyed caching, and reserve `{ source: "network" }` for operations that strictly require live node reads.
+- Put structured or queryable collections (>10–20 items) in SQLite (`tc.sql.db("main")`) so filtering and sorting take one query instead of `kv.list()` + *N* `kv.get()` calls; reserve KV for blobs, documents, and per-key state.
+- Use `tc.kv.batchGet()` / `batchHead()` (max 100 keys) for bounded initial hydration, read the committed ETag returned by `kv.put()` (`headers.etag`) without a follow-up `get()`, and reuse `restoreSession()` / `useDelegation()` across requests.
+- Full guide: `https://docs.tinycloud.xyz/guides/data-access-best-practices`
+
 ## Build and understand
 
 - `/quickstart/web-sdk`
@@ -222,6 +231,7 @@ Complete readable pages:
 - `/guides/data-vault`
 - `/guides/write-hooks`
 - `/guides/sql-schema-and-migrations`
+- `/guides/data-access-best-practices` - Write hooks, delta sync (`tc.kv.changes()`), local replicas, SQLite vs. KV, batching, and session reuse
 - `/guides/tinycloud-vfs`
 - `/guides/agent-readable-apps`
 - `/concepts/system-model`
