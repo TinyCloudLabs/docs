@@ -1,69 +1,156 @@
 ---
 title: "TinyCloud Integration"
-description: "Use OpenKey as the signer for TinyCloud sign-in"
+description: "Sign users in to TinyCloud with OpenKey passkeys"
 icon: "cloud"
 ---
 
-Use OpenKey here when you want TinyCloud to keep its SIWE flow but replace a browser wallet with passkey-based signing.
+Use OpenKey when you want users to sign in to TinyCloud with a passkey, with
+no browser wallet extension. `TinyCloudWeb` sends OpenKey the sign-in request
+and the user reviews and approves it in OpenKey with a passkey. The SDK then
+checks the signed result before it creates the session.
 
-## What stays the same
+This page uses the current `@tinycloud/web-sdk` and `@openkey/sdk`
+0.13.0-beta.9 or later.
 
-- TinyCloud still uses SIWE
-- TinyCloud still derives identity from an Ethereum address
-- TinyCloud still issues the session after a valid signature
+## What TinyCloud does
+
+- TinyCloud uses SIWE
+- TinyCloud derives identity from an Ethereum address
+- TinyCloud issues the session after a valid signature
 
 ## What OpenKey provides
 
-- A browser-friendly signer
 - Passkey authentication
+- A review screen where the user sees the permissions your app asks for
 - A path that does not require MetaMask or another wallet extension
 
 ## Working example
 
+This example is a complete `src/main.ts` for a Vite `vanilla-ts` app that
+depends on `@tinycloud/web-sdk` and `@openkey/sdk`. One button signs the user
+in to TinyCloud through OpenKey, then writes and reads one key.
+
 ```typescript
-import { OpenKey, OpenKeyProvider } from "@openkey/sdk";
-import { TinyCloudWeb } from "@tinycloud/web-sdk";
+import { OpenKey } from "@openkey/sdk";
+import { TinyCloudWeb, type Manifest } from "@tinycloud/web-sdk";
 
-const openkey = new OpenKey({ host: "https://openkey.so", appName: "My TinyCloud App" });
-const authResult = await openkey.connect();
+document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
+  <button id="sign-in">Sign in with OpenKey</button>
+  <pre id="result">Not signed in</pre>
+`;
 
-const tcw = new TinyCloudWeb({
-  provider: new OpenKeyProvider(openkey, authResult),
-  manifest: {
-    app_id: "com.example.my-tinycloud-app",
-    name: "My TinyCloud App",
-    space: "default",
-    prefix: "",
-    defaults: false,
-    permissions: [
-      { service: "tinycloud.kv", path: "hello", actions: ["put"] },
-    ],
-  },
+const signInButton = document.querySelector<HTMLButtonElement>("#sign-in")!;
+const result = document.querySelector<HTMLPreElement>("#result")!;
+
+const manifest: Manifest = {
+  app_id: "com.example.my-tinycloud-app",
+  name: "My TinyCloud App",
+  space: "default",
+  prefix: "",
+  defaults: false,
+  permissions: [
+    { service: "tinycloud.kv", path: "hello", actions: ["get", "put"] },
+  ],
+};
+
+const openkey = new OpenKey({
+  host: "https://openkey.so",
+  appName: "My TinyCloud App",
 });
+const tcw = new TinyCloudWeb({ openkey: { client: openkey }, manifest });
 
-await tcw.signIn();
-await tcw.kv.put("hello", "world");
+signInButton.addEventListener("click", async () => {
+  signInButton.disabled = true;
+  try {
+    await tcw.signIn();
+    const put = await tcw.kv.put("hello", "world");
+    if (!put.ok) throw new Error(put.error.message);
+    const get = await tcw.kv.get("hello");
+    if (!get.ok) throw new Error(get.error.message);
+    result.textContent = `Signed in as ${tcw.address()}\nhello = ${get.data.data}`;
+  } catch (error) {
+    result.textContent = `Sign-in failed: ${error}`;
+    signInButton.disabled = false;
+  }
+});
 ```
 
-## Why this shape
+Click **Sign in with OpenKey**, sign in to OpenKey and pick a key, then
+approve the request in the same OpenKey window.
 
-`@tinycloud/web-sdk` 3.0 signs through a raw EIP-1193 provider: it calls
-`provider.request()` directly. `OpenKeyProvider` is an EIP-1193 provider that
-answers `eth_accounts`, `eth_requestAccounts`, `eth_chainId`, `personal_sign`,
-and `eth_signTypedData_v4` with the connected OpenKey key, so pass it as is.
+## How sign-in works
+
+1. `new TinyCloudWeb({ openkey: { client: openkey }, manifest })` gets the
+   OpenKey client and the manifest that lists the permissions your app uses.
+2. `signIn()`, called from a click handler, opens OpenKey. The user signs in
+   to OpenKey and picks a key, then sees the permissions in your manifest and
+   approves with a passkey, all in one window.
+3. The SDK checks the signed message OpenKey returns against the request it
+   prepared, then creates the session.
+
+Don't call `openkey.connect()` before `signIn()`: it is handled in one flow.
+Call `signIn()` without arguments: with an OpenKey client configured, it
+refuses SIWE overrides such as a `nonce`.
+
+Popup is the default `mode`. It shares the user's `openkey.so` session across
+tabs and apps. If the popup can't open, `signIn()` rejects with code
+`POPUP_BLOCKED`; show a button that calls `signIn()` again from its own click.
+Set `openkey: { client: openkey, mode: "iframe" }` for an in-page dialog, for
+example in an embedded app webview where popups don't open, or
+`mode: "redirect"` for redirect flows.
+
+### Apps that have already connected OpenKey
+
+An app that already called `openkey.connect()` for another reason can pass
+the account to TinyCloudWeb and prepare the request before the click, so
+`signIn()` shows only the approval:
+
+```typescript
+import { OpenKeyProvider } from "@openkey/sdk";
+
+const account = await openkey.connect();
+const tcw = new TinyCloudWeb({
+  provider: new OpenKeyProvider(openkey, account),
+  openkey: { client: openkey },
+  manifest,
+});
+await tcw.prepareSignIn();
+```
+
+A prepared request is used once and expires after five minutes. Call
+`prepareSignIn()` again after every sign-in attempt, including a canceled or
+failed one, and if the sign-in button stays on screen for more than five
+minutes.
+
+## Users without a TinyCloud account
+
+When an OpenKey user who hasn't set up a TinyCloud account signs in, `signIn()`
+opens OpenKey's account setup in the same flow. Once the user finishes setup,
+OpenKey asks them to approve your app's request and the sign-in completes.
+
+If the user closes setup or chooses **Skip**, or OpenKey can't set up an
+account for the key they picked, `signIn()` rejects with an error whose `code`
+is `ACCOUNT_SETUP_REQUIRED` and whose `setupUrl` points to TinyCloud One. Show
+a link to `setupUrl` so the user can finish setting up their account, then let
+them sign in again.
+
+## Not the sign-in path
 
 <Warning>
-Do not wrap it in an ethers `Web3Provider` or `BrowserProvider`. Web SDK 2.x
-accepted an ethers provider; 3.0 needs the raw EIP-1193 object.
+Use `openkey.client` with `signIn()` for TinyCloud sign-in. These are not
+TinyCloud sign-in for an app:
+
+- Signing the SIWE message through `OpenKeyProvider` (`personal_sign`) or an
+  ethers provider that wraps it. TinyCloudWeb only reads the account from the
+  provider.
+- Raw `openkey.signMessage()`. It signs the exact bytes you pass and creates no
+  TinyCloud session.
+- OpenKey `/delegate` links. They are for the TinyCloud CLI, agents and MCP
+  connections; see [Approving CLI and agent requests](/openkey/index#approving-cli-and-agent-requests).
 </Warning>
 
 ## TinyCloud-specific advice
 
 - Keep the OpenKey host separate from the TinyCloud host
-- Pass the provider as `provider`; `providers.web3.driver` still works and takes the same raw EIP-1193 object
 - Pass a `manifest` that declares the permissions your app uses; see [Declare what your app uses](/reference/protocol/app-manifests#declare-what-your-app-uses)
 - Treat this as a sign-in flow, not an OAuth flow
-
-<Note>
-Verified against `@openkey/sdk` 0.10.2 and `@tinycloud/web-sdk` 3.0.0.
-</Note>
