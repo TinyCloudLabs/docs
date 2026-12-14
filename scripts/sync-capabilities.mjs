@@ -2,44 +2,87 @@
 
 import { createHash } from "node:crypto";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT_PATH = join(ROOT, "reference/protocol/capabilities.mdx");
 const REPOSITORY = "TinyCloudLabs/tinycloud-node";
+const REF = "main";
+const REGISTRY_PATH = "capabilities.json";
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/;
+const USER_AGENT = "tinycloud-docs-sync-capabilities";
 const LOCAL_REGISTRY = process.env.TINYCLOUD_CAPABILITIES_PATH;
 const CHECK = process.argv.includes("--check");
 
+function assertCommitSha(sha, context) {
+  if (typeof sha !== "string" || !COMMIT_SHA_PATTERN.test(sha)) {
+    throw new Error(
+      `Expected a 40-character lowercase hex commit SHA for ${context}, got ${JSON.stringify(sha)}`,
+    );
+  }
+  return sha;
+}
+
 async function loadRegistry() {
   if (LOCAL_REGISTRY) {
-    const raw = await readFile(LOCAL_REGISTRY, "utf8");
-    const result = spawnSync("git", ["-C", dirname(LOCAL_REGISTRY), "rev-parse", "HEAD"], {
-      encoding: "utf8",
-    });
-    if (result.status !== 0) {
-      throw new Error(`Could not resolve the local tinycloud-node commit: ${result.stderr}`);
+    const localPath = resolve(LOCAL_REGISTRY);
+    const raw = await readFile(localPath, "utf8");
+    let stdout;
+    try {
+      stdout = execFileSync(
+        "git",
+        ["-C", dirname(localPath), "log", "-n", "1", "--format=%H", "--", basename(localPath)],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+      );
+    } catch (error) {
+      const detail = error?.stderr?.toString?.().trim() || error?.message || String(error);
+      throw new Error(`Could not resolve the latest commit for ${localPath}: ${detail}`);
     }
-    return { raw, sourceGitSha: result.stdout.trim() };
+    const trimmed = stdout.trim();
+    if (!trimmed) {
+      throw new Error(
+        `Could not resolve the latest commit for ${localPath}: file is untracked or has no commit history`,
+      );
+    }
+    const sourceGitSha = assertCommitSha(trimmed, localPath);
+    return { raw, sourceGitSha };
   }
 
-  const commitResponse = await fetch(`https://api.github.com/repos/${REPOSITORY}/commits/main`, {
+  const commitsUrl = new URL(`https://api.github.com/repos/${REPOSITORY}/commits`);
+  commitsUrl.searchParams.set("sha", REF);
+  commitsUrl.searchParams.set("path", REGISTRY_PATH);
+  commitsUrl.searchParams.set("per_page", "1");
+
+  const commitResponse = await fetch(commitsUrl, {
     headers: {
       Accept: "application/vnd.github+json",
+      "User-Agent": USER_AGENT,
       ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
     },
   });
-  if (!commitResponse.ok) {
-    throw new Error(`Could not resolve ${REPOSITORY}@main: ${commitResponse.status}`);
+  if (commitResponse.status !== 200) {
+    throw new Error(
+      `Could not resolve latest ${REGISTRY_PATH} commit on ${REPOSITORY}@${REF}: HTTP ${commitResponse.status}`,
+    );
   }
-  const { sha: sourceGitSha } = await commitResponse.json();
+  const commits = await commitResponse.json();
+  if (!Array.isArray(commits) || commits.length === 0) {
+    throw new Error(`No commits found for ${REGISTRY_PATH} on ${REPOSITORY}@${REF}`);
+  }
+  const sourceGitSha = assertCommitSha(commits[0]?.sha, `${REPOSITORY}@${REF}:${REGISTRY_PATH}`);
 
   const registryResponse = await fetch(
-    `https://raw.githubusercontent.com/${REPOSITORY}/${sourceGitSha}/capabilities.json`,
+    `https://raw.githubusercontent.com/${REPOSITORY}/${sourceGitSha}/${REGISTRY_PATH}`,
+    {
+      headers: {
+        "User-Agent": USER_AGENT,
+      },
+    },
   );
-  if (!registryResponse.ok) {
-    throw new Error(`Could not fetch capabilities.json at ${sourceGitSha}: ${registryResponse.status}`);
+  if (registryResponse.status !== 200) {
+    throw new Error(`Could not fetch ${REGISTRY_PATH} at ${sourceGitSha}: HTTP ${registryResponse.status}`);
   }
   return { raw: await registryResponse.text(), sourceGitSha };
 }
@@ -97,7 +140,7 @@ function render({ registry, sourceGitSha, sourceHash }) {
     grouped.set(capability.service, [...(grouped.get(capability.service) ?? []), capability]);
     counts.set(capability.status, (counts.get(capability.status) ?? 0) + 1);
   }
-  const sourceUrl = `https://github.com/${REPOSITORY}/blob/${sourceGitSha}/capabilities.json`;
+  const sourceUrl = `https://github.com/${REPOSITORY}/blob/${sourceGitSha}/${REGISTRY_PATH}`;
   const lines = [
     "---",
     'title: "Capability Registry"',
