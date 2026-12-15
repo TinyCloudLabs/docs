@@ -267,6 +267,7 @@ Complete readable pages:
 - `/cli/manifest`
 - `/cli/diagnostics`
 - `/hosting/overview`
+- `/hosting/personal-node` - Run a personal node with the CLI: setup, background service, Tailscale, hosting a space, storage settings
 - `/hosting/mcp` - Deploy the OAuth-protected hosted MCP resource
 - `/hosting/configuration`
 - `/hosting/docker`

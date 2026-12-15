@@ -1,0 +1,218 @@
+---
+title: "Run a personal node with the CLI"
+description: "Run your own TinyCloud node on your computer or server with one command, reach it over your private network, and choose which spaces it holds."
+icon: "hard-drive"
+sidebarTitle: "Personal node (CLI)"
+---
+
+The TinyCloud CLI runs a personal node for you. `tinycloud setup` downloads a
+checked node release, starts it on this machine and keeps it running in the
+background. Then you can reach it from your own devices over Tailscale and
+choose which of your spaces it holds.
+
+## Choose this guide or the Docker guide
+
+| | This guide (CLI) | [Sovereignty guide](/hosting/sovereignty) (Docker) |
+| --- | --- | --- |
+| Runs on | Your computer, or a server you sign in to | A Linux server with Docker |
+| Reachable from | This machine, and your devices on your Tailscale network | Anywhere on the internet, over HTTPS |
+| You need | The TinyCloud CLI, and Tailscale for step 3 | A domain, open ports 80 and 443, and Docker |
+| Setup | One command | A scripted server setup |
+
+Choose this guide when the node serves you and your own devices. Choose the
+Docker guide when apps, services or people outside your private network must
+reach the node.
+
+## What you need
+
+- The TinyCloud CLI on macOS or Linux (x86-64 or Arm), signed in to your
+  account. Start at the
+  [CLI overview](/cli/overview).
+- For step 3: Tailscale on this machine, signed in to your tailnet. If
+  anything is missing, the CLI says what and how to fix it.
+
+## Who does what
+
+| Step | Who |
+| --- | --- |
+| 1–3. Set up, keep running, reach over Tailscale | Whoever runs the CLI on this machine. No approval needed. |
+| 4. Host a space | The account owner approves once. |
+| 5. Publish storage settings | The account owner approves once. |
+| 6. Check and undo | Whoever runs the CLI on this machine. |
+
+## 1. Set up the node and check its health
+
+```bash
+tinycloud setup --no-default --no-publish-registry
+```
+
+Setup:
+
+- downloads the current `tinycloud-node` release for this machine and checks
+  its checksum before installing it (it asks first);
+- creates the node's own key in `~/.tinycloud/node/node.env`, readable only by
+  you, and never prints it;
+- starts the node at `http://127.0.0.1:8081`, reachable only from this machine;
+- installs a background service so the node keeps running (step 2).
+
+`--no-default` keeps your CLI profile on your account's current server. Your
+storage settings (step 5) are what tell apps which spaces live on this node.
+`--no-publish-registry` leaves publishing to step 5, once the node has its
+Tailscale address. Add `--yes` to answer setup's questions with their defaults,
+and `--port <port>` to use another port; then use that port in place of `8081`
+in the `127.0.0.1` addresses on this page. The Tailscale address in step 3
+picks up the port by itself.
+
+Check that the node answers:
+
+```bash
+tinycloud --host http://127.0.0.1:8081 node health
+tinycloud --host http://127.0.0.1:8081 node version
+```
+
+`"healthy": true` means the node is up. `node version` shows its release and
+its `nodeId`, the `did:key` that identifies this node. The ID comes from the
+node's key, so it stays the same across restarts and updates.
+
+## 2. Keep it running after a restart
+
+Setup installs a background service for your user: a systemd user service
+(`xyz.tinycloud.node.service`) on Linux, or a launchd agent
+(`xyz.tinycloud.node`) on macOS. It starts the node again after a restart and
+if it stops unexpectedly.
+
+```bash
+tinycloud node service status
+```
+
+`"installed": true` and `"running": true` mean the service is in place and the
+node is running.
+
+On a Linux server, user services stop when you sign out unless the machine
+keeps them running. When that applies to this machine, setup and
+`node service status` say so and print the one command a machine administrator
+runs, followed by `tinycloud node service install`.
+
+Day to day:
+
+| Command | What it does |
+| --- | --- |
+| `tinycloud node stop` | Stops the node. |
+| `tinycloud node start` | Starts it again. |
+| `tinycloud node restart` | Restarts it. |
+| `tinycloud node logs` | Shows the last 50 log lines; `-n 200` shows more. |
+
+### Update the node
+
+```bash
+tinycloud node update
+```
+
+This downloads the current release, checks its checksum, swaps it in, restarts
+the node and checks its health. If the new release doesn't come up healthy, it
+puts the previous one back. The node's ID and data stay the same.
+
+## 3. Reach it from your devices over Tailscale
+
+```bash
+tinycloud node remote enable tailscale
+```
+
+The node keeps listening only on `127.0.0.1`. Tailscale Serve forwards HTTPS
+from your tailnet to it, so devices signed in to your tailnet reach it at the
+address the command prints, `https://<machine>.<tailnet>.ts.net`. The CLI uses
+Tailscale Serve only, never Funnel, so the node is not put on the public
+internet.
+
+If this machine already serves something else over Tailscale on port 443,
+choose another port with `--https-port <port>`. The address then ends in that
+port, for example `https://<machine>.<tailnet>.ts.net:8460`. The command
+stops with a clear message if the port is already in use, and
+`tinycloud node remote disable` turns off only the port the node uses.
+
+Check it from this machine, then from another device on your tailnet:
+
+```bash
+tinycloud node remote status
+tinycloud --host https://<machine>.<tailnet>.ts.net node health
+```
+
+The rest of this page calls this address `<node-address>`.
+
+## 4. Host a space on your node
+
+Each space lives on the servers its owner chooses. Host one of your spaces on
+your node:
+
+```bash
+tinycloud --host <node-address> space host photos
+```
+
+Replace `photos` with the space name. The owner approves once. With OpenKey,
+the approval page shows the space and the server before the owner approves.
+With a local owner key, the CLI signs on this machine. The command prints
+`"hosted": true` when the node confirms it holds the space.
+
+## 5. Publish your storage settings
+
+Your storage settings are your account's signed list of which servers hold
+which spaces. Apps read them to find your data.
+
+```bash
+tinycloud registry publish photos --server <node-address>
+```
+
+The command shows exactly what it will publish before anything changes. With
+OpenKey, the owner reviews and approves it on an approval page; with a local
+owner key, the CLI asks in the terminal. It adds this node for the spaces you
+list. Other spaces and servers already in your storage settings stay as they
+are. Add `--read-only` to use the node only for reading those spaces.
+
+Once you publish, a space that isn't in your storage settings stops with an
+error instead of using another server. If this is your first publish, publish
+your other spaces too, each with the server it already uses, for example
+`tinycloud registry publish notes --server <their-server>`.
+
+### What becomes public
+
+- Anyone who knows your account ID can look up your storage settings: the
+  server addresses and space names you publish. That includes your node's
+  Tailscale address, even though nobody outside your tailnet can connect to
+  it. Pick space names you're happy for others to see.
+- The storage settings say where your data lives. They don't contain the data.
+
+### Who can reach a space hosted only here
+
+Only devices on your tailnet. Apps and services that run anywhere else, such
+as a browser on a device outside your tailnet or TinyCloud's hosted services,
+can't reach a space whose only server is this node. Keep a space on a server
+they can reach when they need it, or use the [Docker guide](/hosting/sovereignty)
+for a node with a public address.
+
+## 6. Check it, and undo it
+
+Check every part:
+
+```bash
+tinycloud node service status
+tinycloud node remote status
+tinycloud --host <node-address> node health
+tinycloud registry show
+```
+
+`registry show` prints the storage settings saved on this computer: account,
+version, spaces, servers and decryption service.
+
+To undo, work backwards:
+
+| To | Run |
+| --- | --- |
+| Add another server for a published space | `tinycloud registry publish photos --server <other-server>` |
+| Stop reaching the node over Tailscale | `tinycloud node remote disable` |
+| Stop the node and remove its background service | `tinycloud node service uninstall` |
+
+Uninstalling keeps the node's data in `~/.tinycloud/node/data` (or your
+`--data-dir`) and its key in `~/.tinycloud/node/node.env`. Running
+`tinycloud setup` again starts the same node, with the same ID and data. To
+remove the node for good, delete `~/.tinycloud/node`. The node's identity and
+data go with it.
