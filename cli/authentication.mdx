@@ -21,12 +21,17 @@ Use this page when you need a TinyCloud profile, a session, or a headless auth p
   </Card>
 </CardGroup>
 
-Agents sign in once with `tinycloud onboard` (see
-[agents.tinycloud.xyz/onboarding](https://agents.tinycloud.xyz/onboarding))
-and ask for more with `tinycloud auth request --cap <spec> --grant --paste
---expiry 30d`, which adds to that profile. Signing an existing profile in again
-with `auth login` for a different purpose can replace the session another app
-relies on.
+Agents sign in once in private chat with `tinycloud onboard` (see
+[agents.tinycloud.xyz/onboarding](https://agents.tinycloud.xyz/onboarding)). In
+active chat or `--renew` flows, ask for more access with
+`tinycloud auth request --cap <spec> --grant --no-popup --timeout 1s --expiry 30d`,
+which returns a short-lived one-tap `openkey.so/a/...` link (up to 24 hours) that
+completes without a code. For pending TinyCloud One Feed approval cards that
+may wait before the owner acts, pass `--paste` with empty stdin (`< /dev/null`)
+to print a stateless `openkey.so/delegate` code-generation URL whose link stays
+open until approved and accepts a 5-minute one-time code on stdin. Signing an
+existing profile in again with `auth login` for a different purpose can replace
+the session another app relies on.
 
 ## Start with a profile
 
@@ -43,8 +48,8 @@ Useful flags:
 |---|---|
 | `--host <url>` | Set the node URL for the new profile |
 | `--default-space <name>` | Set the profile's default space name |
-| `--paste` | Use manual paste mode if the browser callback is unavailable |
-| `--no-popup` | Print the OpenKey URL instead of opening a browser |
+| `--paste` | Print a stateless `openkey.so/delegate` code-generation URL (exit `3` `PASTE_CODE_MISSING` with empty stdin) and redeem the 5-minute one-time code on stdin |
+| `--no-popup` | Print the OpenKey one-tap link instead of opening a browser |
 
 ## Sign in
 
@@ -54,7 +59,12 @@ tc auth login --method openkey
 tc auth login --method local
 ```
 
-OpenKey sign-in opens a browser flow. Local-key sign-in uses the profile's private key without a browser.
+OpenKey browser sign-in completes via a local callback. `--no-popup` prints a
+live one-tap link (`openkey.so/a/...`, up to 24 hours) for active chat sessions
+and renewals with no code step. `--paste` prints a stateless `openkey.so/delegate`
+code-generation link that stays open while pending (ideal for TinyCloud One Feed
+approval cards), then verifies a one-time code (valid for 5 minutes) from stdin.
+Local-key sign-in uses the profile's private key without a browser.
 
 ```bash
 tc auth login --method openkey --paste

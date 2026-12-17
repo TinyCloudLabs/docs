@@ -83,12 +83,19 @@ the account app.
 
 ## Give the agent access
 
-The agent runs `tinycloud onboard` once and reuses its grants. If a task needs
-more access, request only the missing permissions with
-`tinycloud auth request ... --grant --no-popup --expiry 30d`. Send the complete
-short URL on its own line and keep the command running; it retrieves approval
-automatically. After interruption, rerun the same command and profile.
-Explicit `--paste` selects the older long-link, manual-code fallback.
+The agent runs `tinycloud onboard` once in private chat and reuses its grants.
+In an active chat session or `--renew` flow, request missing permissions with
+`tinycloud auth request ... --grant --no-popup --timeout 1s --expiry 30d`: send
+the complete one-tap URL (`openkey.so/a/...`, up to 24-hour lifetime) in private
+chat, end the turn, and rerun the exact command when the owner replies to collect
+approval automatically without a code.
+
+When an approval goes onto a pending TinyCloud One Feed card that may wait before
+the owner reviews it, run the same command with `--paste < /dev/null` instead:
+that generates a stateless `openkey.so/delegate` URL whose link stays open while
+pending, and lets the owner submit the generated one-time code (valid for 5
+minutes) directly on the Feed card. See the
+[Feed skill](https://agents.tinycloud.xyz/skills/feed.md).
 
 | Task | How the agent gets access |
 |---|---|

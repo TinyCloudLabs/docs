@@ -55,17 +55,19 @@ data between owners.
 
 ## Approving CLI and agent requests
 
-The TinyCloud CLI and agents ask the owner for scoped access through two
+The TinyCloud CLI and agents ask the owner for scoped access through three
 OpenKey pages:
 
 | Page | Started by | What the owner does |
 |---|---|---|
-| `openkey.so/delegate` | `tc auth login` (browser or `--paste`), MCP connect | Reviews each requested capability, may uncheck some, and approves |
-| `openkey.so/device` | `tc auth login --device`, `tc enable share` | Enters or confirms the code shown by the CLI, confirms they started the request, and approves |
+| `openkey.so/a/...` | `tc onboard`, `tc auth request --grant --no-popup`, `tc auth login --no-popup`, `--renew` | Approves in OpenKey during a live session (up to 24-hour link lifetime); the CLI collects the grant automatically with no code |
+| `openkey.so/delegate` | Typed TinyCloud One Feed approval cards (`--paste < /dev/null`), `tc auth login` (browser or `--paste`), MCP connect | Reviews each requested capability, may uncheck some, and approves; stateless `--paste` links stay open while pending and display a one-time code (valid for 5 minutes) to submit back on the card or CLI |
+| `openkey.so/device` | `tc auth login --device`, `tc enable share` | Enters or confirms the code shown by the CLI, confirms they started the request, and approves (~10-minute polling window) |
 
 Device approvals are limited to KV access in one space and expire after 30
-days at most. Ordinary `/delegate` links only return to the local machine or a
-registered TinyCloud callback such as the hosted MCP service. See
+days at most. For approvals sent to a pending TinyCloud One Feed card, agents use
+stateless `--paste` `openkey.so/delegate` URLs so cards remain actionable until
+acted on rather than timing out in a short waiting window. See
 [CLI authentication](/cli/authentication) for the commands.
 
 ## Source note
