@@ -1,13 +1,13 @@
 ---
 title: "Sharing Links"
-description: "Create bearer links for read-only access to one TinyCloud key."
+description: "Create bearer links for read-only access to a TinyCloud KV path and the keys beneath it."
 icon: "link"
 sidebarTitle: "Sharing Links"
 ---
 
-Sharing links provide read-only access to one KV key without requiring the
-recipient to have a TinyCloud account. The SDK packages a scoped delegation
-and an ephemeral private key into a `tc1:` bearer token.
+Sharing links provide read-only access to a KV path and the keys beneath it
+without requiring the recipient to have a TinyCloud account. The SDK packages
+a scoped delegation and an ephemeral private key into a `tc1:` bearer token.
 
 <Tip>
 To send a file that opens in the Share viewer, or to address it to an email
@@ -34,12 +34,15 @@ const shared = await tc.sharing.generate({
 if (!shared.ok) throw new Error(shared.error.message);
 
 const shareUrl = shared.data.url;
-console.log(shareUrl);
 ```
+
+Send `shareUrl` directly to the recipient.
 
 `sharing.generate()` is available from both the Node and Web SDKs. By default,
 the generated delegation grants `tinycloud.kv/get` and
-`tinycloud.kv/metadata` for the selected key.
+`tinycloud.kv/metadata` for the selected key and every key beneath it.
+For example, `my-document` includes `my-document/notes` but not `my-documentary`.
+Use `my-document/` to share only the keys beneath `my-document`.
 
 `data.url` is `${baseUrl}/share/tc1:...` when you pass `baseUrl`, and the bare
 `tc1:` token otherwise. Your app decides where that URL opens.
@@ -75,9 +78,8 @@ console.log(received.data.path);       // "my-document" (with any app prefix)
 console.log(received.data.data.title); // "Project notes"
 ```
 
-The helper reads the path embedded in the link unless the caller explicitly
-passes a different key. For a single-key sharing flow, do not substitute an
-unrelated key at receive time.
+The helper reads the path embedded in the link by default. To read a key
+beneath that path, pass its full KV path, including any app prefix.
 
 ## What the link contains
 
@@ -105,6 +107,6 @@ and delegation; it does not extend the old link.
 
 ## When to use a delegation instead
 
-Use a sharing link for a one-click, read-only handoff of a single value. Use a
-normal [delegation](/guides/delegations) when the recipient has a persistent
-identity, needs several paths or actions, or may sub-delegate.
+Use a sharing link for a one-click, read-only handoff. Use a normal
+[delegation](/guides/delegations) when the recipient has a persistent identity,
+needs several paths or actions, or may sub-delegate.
