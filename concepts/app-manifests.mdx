@@ -20,6 +20,10 @@ request, unions the requested permissions, and signs a single recap. For owned
 encryption networks, the SDK can also request `tinycloud.encryption/network.create`
 alongside `tinycloud.encryption/decrypt` so the network exists after sign-in.
 
+For a named TinyCloud Secret, SDK sign-in requests KV read on its vault entry
+and decrypt on that secret's own key in the same approval. See
+[the global and scoped key examples](/reference/protocol/app-manifests#complete-runtime-app-manifest).
+
 The manifest is not backend configuration. It is a client-side declaration that
 the SDK turns into a capability request before the user signs in.
 
