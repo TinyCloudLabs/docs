@@ -36,7 +36,8 @@ Details: https://docs.tinycloud.xyz/concepts/security-and-trust and
 https://docs.tinycloud.xyz/#privacy-at-a-glance.
 
 Client setup/status: https://docs.tinycloud.xyz/cli/mcp#choose-your-client.
-ChatGPT custom MCP and Claude app use the remote endpoint below with OAuth.
+ChatGPT, Claude, Grok and Muse each have their own MCP address, listed there;
+other remote clients use the general address below. All use OAuth.
 For ChatGPT's current custom-connection form and account/workspace availability,
 follow https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt.
 This is not a claim of published ChatGPT app status or verified mobile UI.
@@ -195,7 +196,7 @@ Complete readable pages:
 - `/` - Homepage and reader-journey selector
 - `https://mcp.tinycloud.xyz/mcp` - Hosted Streamable HTTP MCP connector for remote clients
 - `https://docs.tinycloud.xyz/cli/mcp` - Hosted and local MCP setup and tool reference
-- `https://docs.tinycloud.xyz/guides/assistant-connector` - The five-tool personal-records connector that assistants list in their directories: connect, approvals, tools, limits, removing access
+- `https://docs.tinycloud.xyz/guides/assistant-connector` - The connector at the ChatGPT, Claude, Grok and Muse addresses, with ten tools for personal records and installed apps' data: connect, approvals, tools, limits, removing access
 - `https://docs.tinycloud.xyz/guides/access-and-explore-my-tinycloud` - Agent account discovery, safe KV CRUD, and SQLite operations
 - `/start/browser-app` - Web SDK path from sign-in to first KV write
 - `/start/backend-service` - Node SDK path and sign-in mode decision
@@ -251,7 +252,7 @@ Complete readable pages:
 ## Operate
 
 - `/cli/overview`
-- `https://docs.tinycloud.xyz/cli/mcp` - Hosted Streamable HTTP MCP with 24 tools and local stdio MCP with 21 tools
+- `https://docs.tinycloud.xyz/cli/mcp` - Hosted Streamable HTTP MCP with 24 tools at the general address, the assistants' own addresses, and local stdio MCP with 23 tools
 - `/cli/account` - Read-only live account space and application discovery commands
 - `/cli/authentication`
 - `/cli/storage`

@@ -5,16 +5,19 @@ icon: "bot"
 sidebarTitle: "MCP Server"
 ---
 
-The TinyCloud MCP server exposes 24 hosted tools or 21 local stdio tools to
-Model Context Protocol clients. If your agent can install and run the CLI, use
-the CLI instead: start at
+The TinyCloud MCP server exposes 24 hosted tools at its general address, or 23
+local stdio tools, to Model Context Protocol clients. If your agent can install
+and run the CLI, use the CLI instead: start at
 [agents.tinycloud.xyz/onboarding](https://agents.tinycloud.xyz/onboarding).
 Otherwise, clients supporting Streamable HTTP MCP and OpenKey OAuth can use
-the hosted endpoint below. Meetings are available through the CLI.
+a hosted address below. Meetings are available through the CLI.
 
-If you added TinyCloud from an assistant's connector directory, you have the
-five-tool personal-records connector, not this server. See
-[TinyCloud connector for AI assistants](/guides/assistant-connector).
+ChatGPT, Claude, Grok and Muse each have
+[their own address](#connect-a-remote-mcp-client), with ten tools for personal
+records and installed apps' data. See
+[TinyCloud connector for AI assistants](/guides/assistant-connector). The
+general address is for other clients, and for people who want its extra tools.
+If your connection already works, keep it, whichever address it uses.
 
 ## Choose your client
 
@@ -24,12 +27,14 @@ change; a working transport does not guarantee that an account has the UI.
 
 | Client | Setup path and support boundary |
 | --- | --- |
-| ChatGPT | Use a custom remote MCP connection with OpenKey OAuth; see [ChatGPT setup](#chatgpt-setup). This does not claim app-directory publication or verification on every ChatGPT surface. |
-| Claude app (web, iOS, Android) | Add the [remote MCP connector](#connect-a-remote-mcp-client). The app does not need a local CLI or skill installation. Connector availability/settings are controlled by the client. |
+| ChatGPT | Use a custom remote MCP connection with ChatGPT's own address and OpenKey OAuth; see [ChatGPT setup](#chatgpt-setup). This does not claim app-directory publication or verification on every ChatGPT surface. |
+| Claude app (web, iOS, Android) | Add the [remote MCP connector](#connect-a-remote-mcp-client) with Claude's own address. The app does not need a local CLI or skill installation. Connector availability/settings are controlled by the client. |
 | Claude Code | Prefer [CLI onboarding](https://agents.tinycloud.xyz/onboarding) and the [agent skill](/guides/agent-skills); local stdio MCP is an alternative. |
 | Codex | Use [CLI onboarding](https://agents.tinycloud.xyz/onboarding) and [agent skills](/guides/agent-skills) in a shell-enabled runtime. This does not promise CLI installation in every hosted Codex environment. |
 | OpenCode | Use [CLI onboarding](https://agents.tinycloud.xyz/onboarding) and [agent skills](/guides/agent-skills). Local stdio MCP is also available to MCP-capable runtimes. |
-| Grok / GrokBot | Choose [CLI onboarding](https://agents.tinycloud.xyz/onboarding) only if the actual bot/runtime can install and run commands. Otherwise use the hosted endpoint only if it supports Streamable HTTP MCP and OAuth. No native Grok connector or universal bot-install support is verified here. |
+| Grok / GrokBot | Choose [CLI onboarding](https://agents.tinycloud.xyz/onboarding) only if the actual bot/runtime can install and run commands. Otherwise use [Grok's own address](#connect-a-remote-mcp-client) only if it supports Streamable HTTP MCP and OAuth. No native Grok connector or universal bot-install support is verified here. |
+| Muse | Add a custom connector with [Muse's own address](#connect-a-remote-mcp-client) and OpenKey OAuth. This does not claim that Meta has reviewed or listed TinyCloud. |
+| Other remote MCP clients | Use the [general address](#connect-a-remote-mcp-client) if the client supports Streamable HTTP MCP and OAuth. |
 | WhatsApp / Instinct | WhatsApp is the conversation channel; the bot's runtime determines integration. In Cian's reported test, Instinct read a Claude Code-written note with a two-hour, read-only Todos delegation and made no writes. That observation is not proof of native WhatsApp MCP, general installation support or all-device approval compatibility. |
 
 If a bot cannot install the CLI or connect through MCP, sending it a setup
@@ -50,12 +55,12 @@ before granting access.
    for the current UI and account/workspace availability. If the form is
    absent, check that guidance or your workspace administrator; this guide
    does not infer a subscription restriction.
-2. Enter `https://mcp.tinycloud.xyz/mcp` and complete OpenKey OAuth.
+2. Enter `https://mcp.tinycloud.xyz/chatgpt/mcp` and complete OpenKey OAuth.
    Use the same OpenKey owner/key that holds your TinyCloud data.
 3. Enable/select the connection in the conversation, ask it to call
    `tinycloud_connect`, and complete the scoped approval flow below.
 4. Continue only when `tinycloud_connect` reports `connected: true`; ask to
-   list spaces and read one known record before requesting edits.
+   list your personal apps and read one known record before requesting edits.
 
 This is the custom-connection route documented by TinyCloud MCP, not a claim
 of reviewed/published ChatGPT app status. Actual ChatGPT UI acceptance and
@@ -63,31 +68,48 @@ mobile availability must be checked in the target account.
 
 ## Connect a remote MCP client
 
-For example, in Claude (web, iOS or Android), add a custom connector with this
-URL. Other compatible clients, including ChatGPT, use the same endpoint:
+Add a custom connector with the address for your client:
 
-```text
-https://mcp.tinycloud.xyz/mcp
-```
+| Client | Address |
+| --- | --- |
+| ChatGPT | `https://mcp.tinycloud.xyz/chatgpt/mcp` |
+| Claude | `https://mcp.tinycloud.xyz/claude/mcp` |
+| Grok | `https://mcp.tinycloud.xyz/grok/mcp` |
+| Muse | `https://mcp.tinycloud.xyz/muse/mcp` |
+| Other clients (general address) | `https://mcp.tinycloud.xyz/mcp` |
 
-The client discovers OpenKey OAuth from the endpoint, registers its OAuth
+The first four are covered in
+[TinyCloud connector for AI assistants](/guides/assistant-connector). They have
+no KV, secret, share or TinyCloud One Feed tools. To use those in ChatGPT,
+Claude, Grok or Muse, add the general address as well. That gives you two
+separate connections, each with its own sign-in and approvals: what you approve
+on one does not apply to the other.
+
+The client discovers OpenKey OAuth from the address, registers its OAuth
 client, and asks you to sign in. After the connector is enabled:
 
-1. Ask the client to call `tinycloud_connect`.
+1. Ask the client to call `connect_account`, or `tinycloud_connect` on an
+   assistant's own address.
 2. Open the returned `approvalUrl` and approve the account-registry delegation
    in OpenKey.
-3. Ask the client to call `tinycloud_connect` again. It now returns
-   `connected: true`.
-4. Ask the client to list your spaces, then perform the KV or SQLite operation you
-   want. When a tool returns `authority_required`, open its `approval.url` and
-   retry the same tool unchanged.
+3. Ask the client to call the same tool again. It now returns
+   `connected: true`. If it returns `finishing: true` without a link, call it
+   again in a few seconds. A connected account no longer lists this tool.
+4. Ask the client for what you want, such as a list of your spaces on the
+   general address. When a tool returns `authority_required`, open its
+   `approval.url` and retry the same tool unchanged.
 
-Hosted mode adds `tinycloud_connect` and four personal-record tools to the local
-surface, and omits the local-only `tinycloud_auth_import` and
-`tinycloud_secrets_status`. The service stores a distinct delegated session key
-for each OpenKey OAuth subject and accepts only delegations from an owner DID
-carried by that subject's resource-bound access token. It never receives an
-owner private key.
+The general address adds `connect_account` and four personal-record tools to the
+local surface, and omits the local-only `import_auth_grant`,
+`check_secrets_status` and `share_email`. The service stores a distinct
+delegated session key for each OpenKey OAuth subject at each address, and
+accepts only delegations from an owner DID carried by that subject's
+resource-bound access token. It never receives an owner private key.
+
+To list fewer tools, add `?read_only=true` or `?toolsets=` to a hosted address,
+with a comma-separated list of `auth`, `account`, `kv`, `sql`, `knowledge`,
+`secrets`, `apps`, `feed` and `share`. Connect the account first: the connect
+tool is not listed with `read_only=true` or without `auth`.
 
 ### Keep personal records naturally
 
@@ -96,20 +118,28 @@ did I run last month?” Claude can keep and read the same records as coding
 agents using `tc-apps`, without a local CLI or skill installation.
 
 At first use, approve connect and then personal-record access in OpenKey.
-Records use one grant for get, list, put and delete under
-`xyz.tinycloud.agent-data/` in your `default` space, not a separate approval
-for every key. Supply an IANA timezone once; the client must not infer your
+Each app's records have one grant for get, list, put and delete under
+`xyz.tinycloud.tinyapps.<app>/` in your `applications` space, not a separate
+approval for every key. Reading the list of apps, and the older list before an
+app is created, can need approvals of their own. Records that already live
+under `xyz.tinycloud.agent-data/` in your `default` space stay there and share
+one grant. Supply an IANA timezone once; the client must not infer your
 local date from the hosted server's clock or require your precise location.
-In **Settings → Connectors → TinyCloud**, you can set `tinycloud_apps_write`
-to **Always allow** to avoid per-call tool confirmations. This does not bypass
-OpenKey permission approval.
+In **Settings → Connectors → TinyCloud**, you can set `tinycloud_apps_write`,
+or `write_app_records` on the general address, to **Always allow** to avoid
+per-call tool confirmations. This does not bypass OpenKey permission approval.
 
-| Hosted-only tool | Purpose |
-|---|---|
-| `tinycloud_apps_context` | Read the rules, catalog, local time, timezone and fast-copy state; optionally set the timezone |
-| `tinycloud_apps_read` | List prefixes and read up to 100 records with their ETags |
-| `tinycloud_apps_write` | Run 1–10 ordered create, conditional edit, move or delete operations |
-| `tinycloud_apps_query` | Refresh the optional fast copy and answer a bounded question over selected kinds |
+These tools are hosted only:
+
+| General address | Assistants' own addresses | Purpose |
+|---|---|---|
+| `get_apps_context` | `tinycloud_apps_context` | Read the rules, catalog, local time, timezone and fast-copy state |
+| `read_app_records` | `tinycloud_apps_read` | List prefixes, or read up to 100 records with their ETags by key or by date range |
+| `write_app_records` | `tinycloud_apps_write` | Run 1–10 ordered create, conditional edit, move or delete operations |
+| `query_app_records` | `tinycloud_apps_query` | Refresh the optional fast copy and answer a bounded question over selected kinds of one app |
+
+`write_app_records` also saves the timezone. On the assistants' own addresses,
+`tinycloud_apps_context` does that.
 
 For edits, read fresh and pass the returned ETag. A put without an ETag creates
 only; a stale ETag returns `CHANGED`, not an overwrite. A move requires the
@@ -122,18 +152,22 @@ must be set before the write.
 For questions over many records, Claude can first answer from the records and
 offer **a fast, searchable copy of your records**. This is optional and needs
 its own approval. KV records remain the source of truth. Developer reference:
-the copy is the exact SQL database `xyz.tinycloud.agent-data.index`, with
+the copy is the exact SQL database `xyz.tinycloud.tinyapps.<app>/index`, or
+`xyz.tinycloud.agent-data.index` for records in the older place, with
 read, write and schema authority; query refreshes derived data, not KV records.
 `COPY_PARTIAL` is a successful result with the kinds still to rebuild; the
 next query resumes them. A nonretryable `NODE_ERROR` with
 `error.details.reason: "copy_unavailable"` needs the node team's resolution.
 Answer from KV instead; retrying the copy or changing its name is not a fix.
 
-Production requests 30-day grants and uses 15-minute approval links. A missing
-or expired session returns a fresh connect link in `error.details`; a missing
-or expired grant returns an `authority_required` approval link. Open the new
-link and retry after approval. If the owner declines, stop rather than asking
-again in that conversation.
+Production requests 30-day grants and uses 15-minute approval links. OpenKey
+offers to renew these grants for up to 90 days from approval. A grant that
+reaches a secret is requested for one hour, without renewal. The service can
+remove a connection that is not used for six days; connect and approve again to
+continue. A missing or expired session returns a fresh connect link in
+`error.details`; a missing or expired grant returns an `authority_required`
+approval link. Open the new link and retry after approval. If the owner
+declines, stop rather than asking again in that conversation.
 
 <Warning>
 The hosted service can observe plaintext operation inputs and results while it
@@ -143,7 +177,7 @@ service from the path; it does not remove the node or AI-client trust boundary.
 
 ## Requirements
 
-- Node.js 22.20 or later
+- Node.js 20.18.1 or later
 - The TinyCloud CLI, signed in with `tinycloud onboard`, for local stdio
 - A hosted deployment with the apps tools for personal records; local stdio does not expose them
 - A TinyCloud node running 1.6.0 or newer
@@ -151,7 +185,7 @@ service from the path; it does not remove the node or AI-client trust boundary.
 
 ## Configure local stdio
 
-Install both packages with Node.js 22.20 or later:
+Install both packages with Node.js 20.18.1 or later:
 
 ```bash
 npm install --global @tinycloud/cli @tinycloud/mcp
@@ -175,43 +209,53 @@ Then add the local stdio server to your MCP client:
 }
 ```
 
+To list fewer tools, add `"--read-only"`, or `"--toolsets", "kv,sql"`, to `args`.
+
 The server captures the selected profile at startup. Restart it to select a
 different profile. Delegation imports persist, so retry can happen in the same
 process or a later one.
 
 ## Available tools
 
+These names hold for the general address and for local stdio. The assistants'
+own addresses use the names in
+[TinyCloud connector for AI assistants](/guides/assistant-connector#tools).
+
 | Tool | Purpose |
 |---|---|
-| `tinycloud_status` | Inspect safe local profile state |
-| `tinycloud_auth_status` | Inspect authentication state |
-| `tinycloud_auth_capabilities` | Inspect validated active capabilities |
-| `tinycloud_auth_request` | Create or recover an exact permission request |
-| `tinycloud_auth_read_scope` | Approve a reusable read scope for selected KV prefixes or databases in one space |
-| `tinycloud_auth_import` | Validate and import a request-bound delegation (local only) |
-| `tinycloud_account_spaces_list` | List the canonical account space registry |
-| `tinycloud_account_applications_list` | List registered apps and manifests |
-| `tinycloud_kv_list` | List keys in one selected space or prefix |
-| `tinycloud_kv_get` | Read one selected KV key |
-| `tinycloud_kv_head` | Read metadata and the ETag for one selected KV key |
-| `tinycloud_read` | Read complete KV bytes or SQL result JSON in bounded pages |
-| `tinycloud_kv_put` | Create, conditionally replace, or explicitly upsert one selected KV key |
-| `tinycloud_kv_delete` | Delete one selected KV key, optionally only when its ETag matches |
-| `tinycloud_sql_schema_inspect` | Inspect tables, views, indexes, and triggers in one SQLite database |
-| `tinycloud_sql_query` | Run one bounded read-only query against one SQLite database |
-| `tinycloud_sql_execute` | Run one positional-parameterized `INSERT`, `UPDATE`, or `DELETE` |
-| `tinycloud_secrets_get` | Read and decrypt one delegated secret |
-| `tinycloud_knowledge_list` | List installed apps' knowledge bundles |
-| `tinycloud_knowledge_read` | Read an app's knowledge index or one concept file |
-| `tinycloud_secrets_status` | Inspect delegated secret readiness without reading values (local only) |
+| `connect_account` | Check the connection and return an approval link when one is needed (hosted only, listed until connected) |
+| `get_auth_status` | Inspect safe profile state, authentication state and validated active capabilities |
+| `request_read_scope` | Approve a reusable read scope for selected KV prefixes or databases in one space |
+| `import_auth_grant` | Validate and import a request-bound delegation (local only) |
+| `list_account` | List the canonical account space registry, registered apps and manifests, or both |
+| `list_kv` | List keys in one selected space or prefix |
+| `get_kv` | Read one selected KV key, or only its metadata and ETag with `metadataOnly: true` |
+| `put_kv` | Create, conditionally replace, or explicitly upsert one selected KV key |
+| `delete_kv` | Delete one selected KV key, optionally only when its ETag matches |
+| `read_page` | Read complete KV bytes or SQL result JSON in bounded pages |
+| `list_knowledge` | List installed apps' knowledge bundles |
+| `read_knowledge` | Read an app's knowledge index or one concept file |
+| `query_sql` | Run one bounded read-only query against one SQLite database, or inspect its tables, views, indexes, and triggers with `inspectSchema: true` |
+| `execute_sql` | Run one positional-parameterized `INSERT`, `UPDATE`, or `DELETE` |
+| `get_secret` | Read and decrypt one delegated secret |
+| `check_secrets_status` | Inspect delegated secret readiness without reading values (local only) |
+| `publish_share` | Publish a text file as a share link for anyone, or share it with one email address |
+| `open_share` | Open a TinyCloud share link, or a versioned file the owner published |
+| `manage_shares` | List shares and file versions, revoke a share, or renew a renewable link |
+| `share_email` | Share a text file with one email address (local only) |
+| `publish_feed_card` | Publish or revise a TinyCloud One Feed card |
+| `list_feed_responses` | Read the owner's answers and comments on the agent's Feed cards |
+| `record_feed_handling` | Record that the agent acknowledged, finished or failed a response |
+| `reply_feed_card` | Add a reply to a published Feed card |
+| `get_apps_context`, `read_app_records`, `write_app_records`, `query_app_records` | Work with [personal records](#keep-personal-records-naturally) (hosted only) |
 
 These tools use the same versioned operation contracts as the CLI projections.
 Results use one of four statuses: `ok`, `authority_required`, `setup_required`,
 or `error`.
 
 Generic data operations plan authority for the exact space and key, prefix, or
-database in their input. The hosted apps tools use the single records-prefix
-grant described above instead. When authority is missing, the tool returns
+database in their input. The hosted apps tools use the records-prefix
+grants described above instead. When authority is missing, the tool returns
 `authority_required` with a `tinycloud.auth.request`; it does not widen the
 request or silently fall back to owner authority. Generic KV tools reject the
 TinyCloud `account` and `secrets` spaces. Use the dedicated account and secret
@@ -227,23 +271,26 @@ registry.
 Hosted text results include readable canonical JSON as well as
 `structuredContent`, except that successful secret values remain structured-only.
 Read-only results over 100,000 characters return a nonretryable size error with
-narrowing guidance. This cap never truncates write results or conceals completed
-writes. Tool-call logs contain only tool name, outcome code, duration and the
-number of successfully replayed grants—not keys, values, catalog text, SQL or
-parameters.
+narrowing guidance; a read of several personal records instead returns the
+records that fit and says where to continue. This cap never truncates write
+results or conceals completed writes. Tool-call logs contain only tool name,
+address name, outcome code, duration and the number of successfully replayed
+grants—not keys, values, catalog text, SQL or parameters.
 
 ## KV data safety
 
-`tinycloud_kv_list` returns at most 100 keys by default, accepts a limit from 1
-through 1,000, and reports whether the result was truncated. KV reads and
-writes are limited to 1 MiB per value.
+`list_kv` returns at most 100 keys by default, accepts a limit from 1
+through 1,000, and reports whether the result was truncated. Pass its
+`nextCursor` as `cursor` to continue. KV reads and writes are limited to 1 MiB
+per value. On a hosted address, use `read_page` for a value that exceeds the
+100,000-character cap.
 
-`tinycloud_kv_get` returns the byte length, metadata, and a tagged
+`get_kv` returns the byte length, metadata, and a tagged
 representation. Base64 is the default and preserves arbitrary files exactly;
 request `text` or `json` only when the bytes use that representation. A decoded
-GET can carry a weak representation ETag; use `tinycloud_kv_head` when a strong
-validator is needed for a conditional mutation.
-`tinycloud_kv_put` accepts one of these tagged content objects:
+GET can carry a weak representation ETag; use `get_kv` with
+`metadataOnly: true` when a strong validator is needed for a conditional
+mutation. `put_kv` takes `space`, `key` and one of these value forms:
 
 ```json
 { "encoding": "utf8", "value": "# Field notes\n" }
@@ -251,14 +298,14 @@ validator is needed for a conditional mutation.
 { "encoding": "base64", "value": "AAECAw==" }
 ```
 
-Choose the write mode deliberately:
+Choose the write `mode` deliberately. Without one, `put_kv` replaces when you
+pass an `etag` and upserts when you do not:
 
 - `create` succeeds only when the key does not exist.
-- `replace` requires the current strong ETag from `tinycloud_kv_head` and fails
-  if the value changed.
+- `replace` requires the current strong ETag and fails if the value changed.
 - `upsert` writes without a precondition and can overwrite an existing value.
 
-For deletion, pass the current ETag to `tinycloud_kv_delete` when concurrent
+For deletion, pass the current ETag to `delete_kv` when concurrent
 changes must be preserved. A failed create, replace, or guarded delete returns
 a precondition error instead of overwriting or deleting newer data.
 If a conditional mutation reports a retryable database serialization conflict,
@@ -270,10 +317,10 @@ future garbage collector safely reclaims them.
 
 ## SQLite reads
 
-`tinycloud_sql_schema_inspect` uses a fixed query to list user tables, views,
-indexes, and triggers. `tinycloud_sql_query` accepts exactly one SQLite
+`query_sql` with `inspectSchema: true` uses a fixed query to list user tables,
+views, indexes, and triggers. With `sql`, it accepts exactly one SQLite
 `SELECT`, optional bind parameters, and no write, DDL, attachment, pragma, or
-multi-statement input. Both read tools request read authority for one exact
+multi-statement input. Both forms request read authority for one exact
 database.
 
 Queries default to 100 rows and 1 MiB. Callers may request up to 1,000 rows and
@@ -285,7 +332,7 @@ same tagged representation.
 
 ## SQLite writes
 
-`tinycloud_sql_execute` is a destructive, non-idempotent tool. It accepts
+`execute_sql` is a destructive, non-idempotent tool. It accepts
 exactly one `INSERT`, `UPDATE`, or `DELETE`, requires at least one positional
 `?` placeholder, and requires one `params` value per placeholder. It rejects
 literal-only mutations, CTEs, DDL, pragmas, attachments, and multiple
@@ -303,12 +350,12 @@ statements. The input must also set
 ```
 
 <Warning>
-Approving `tinycloud.sql/write` grants full read, write, and schema-mutation
-authority over the exact database. The capability is not scoped to the table,
-row, statement, or mutation types accepted by `tinycloud_sql_execute`. The MCP
-tool enforces its narrower DML contract, but the delegation can authorize
-broader database operations when used outside that tool. Grant it only when
-database-wide authority is acceptable.
+Approving `tinycloud.sql/write` lets the agent read, insert, update and delete
+any row in the exact database. The capability is not scoped to the table, row,
+or statement passed to `execute_sql`. Nodes that enforce the schema split (the
+default) also stop it changing the tables; nodes that don't, let it. The MCP
+tool itself accepts only one parameterized `INSERT`, `UPDATE`, or `DELETE`.
+Grant it only when database-wide authority is acceptable.
 </Warning>
 
 Execution failures are never marked automatically retryable. Because the tool
@@ -317,14 +364,14 @@ is safe.
 
 ## Delegated secret flow
 
-1. Call `tinycloud_secrets_get` with the secret name and scope.
-2. If the result is `authority_required`, send the owner its `approval.url`
-   and one line saying what it allows. The server never silently falls back to
-   owner authority.
-3. In local stdio, pass the code or delegation the owner sends back, exactly as
-   sent, to `tinycloud_auth_import`. In hosted mode the owner approves and says
-   continue.
-4. Retry `tinycloud_secrets_get`. Requests are persisted so approval and retry
+1. Call `get_secret` with the secret name and scope.
+2. If the result is `authority_required` in hosted mode, send the owner its
+   `approval.url` and one line saying what it allows. The owner approves and
+   says continue. The server never silently falls back to owner authority.
+3. In local stdio, send the owner the result's `request` instead. They approve
+   it with [`tinycloud auth grant`](/cli/auth-artifacts#grant) and send back the
+   delegation it prints. Pass that, exactly as sent, to `import_auth_grant`.
+4. Retry `get_secret`. Requests are persisted so approval and retry
    can happen in separate client sessions.
 5. If the result is `setup_required`, follow its Secret Manager action to add
    the missing value, then retry.
@@ -333,6 +380,40 @@ Secret values appear only in the structured result, not in the text result,
 TinyCloud logs, errors, request files, or delegation files. Your MCP client may
 retain structured results in its own transcript, so use a client and retention
 policy appropriate for secrets.
+
+## Share and Feed tools
+
+These tools are on the general address and local stdio, not on the assistants'
+own addresses.
+
+`publish_share` takes text content of up to 1 MiB. Without a `recipient` it
+returns a link, and anyone with the link can open it, so ask the owner before
+making one. With a `recipient` email address, only that person can open the
+share. A share lasts 7 days by default and 30 days at most. A default link ends
+sooner if the connection's own approval does. Publishing needs approval for a
+folder in the owner's TinyCloud, and an email share also needs approval for its
+key. `manage_shares` revokes a share made with the same connection or profile.
+
+The Feed tools need the agent name set up with `tinycloud feed connect` in the
+CLI. They read and write that agent's Feed databases only, each with its own
+approval.
+
+## Events
+
+The general address and local stdio also support MCP Events
+(`io.modelcontextprotocol/events`) for clients that implement that extension.
+The assistants' own addresses do not.
+
+| Event | Fires when |
+|---|---|
+| `tinycloud.record.changed` | KV keys in one space, optionally under a prefix, are added or removed, or updated when `watchEtags` is on. It watches the first 100 keys listed |
+| `tinycloud.feed.responded` | A key is added or updated under `xyz.tinycloud.feed/responses/` in the `applications` space |
+| `tinycloud.grant.expiring` | An approved capability ends within the chosen window, 48 hours by default |
+
+Clients can poll or stream events. The general address can also deliver them to
+a webhook. A subscription uses access that is already approved: without it, the
+client gets an error, not an approval link. To read answers to cards from
+`publish_feed_card`, call `list_feed_responses`.
 
 ## Owner profiles
 
