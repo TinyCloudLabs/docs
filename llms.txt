@@ -176,9 +176,10 @@ truncation, and SQL BLOBs use tagged base64 values.
 `execute_sql` is destructive and non-idempotent. It requires at least
 one positional `?`, one `params` value per placeholder, and
 `acknowledgeDatabaseWideAuthority: true`. The tool accepts only one `INSERT`,
-`UPDATE`, or `DELETE`, but its requested `tinycloud.sql/write` capability grants
-full read, write, and schema-mutation authority over the exact database outside
-the narrower tool. This authority is not table- or row-scoped.
+`UPDATE`, or `DELETE`, but its requested `tinycloud.sql/write` capability lets
+the agent read, insert, update and delete any row in the exact database. Nodes
+that enforce the schema split (the default) also stop it changing the tables;
+nodes that don't, let it. This authority is not table- or row-scoped.
 Execution failures are not automatically retryable; inspect database state
 before considering another non-idempotent write.
 
