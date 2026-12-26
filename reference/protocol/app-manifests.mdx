@@ -108,7 +108,7 @@ capability introspection and, by default, account-registry permissions.
 }
 ```
 
-The SDK resolves the important entries as follows:
+The SDK resolves the important entries as follows.
 
 | Manifest entry | Space | Resolved path | Runtime call |
 | --- | --- | --- | --- |
@@ -117,10 +117,23 @@ The SDK resolves the important entries as follows:
 | Global `MODEL_API_KEY` | `secrets` | `vault/secrets/MODEL_API_KEY` | `tc.secrets.get("MODEL_API_KEY")` |
 | Scoped `PROVIDER_REFRESH_TOKEN` | `secrets` | `vault/secrets/scoped/research-notes/PROVIDER_REFRESH_TOKEN` | `tc.secrets.get("PROVIDER_REFRESH_TOKEN", { scope: "research-notes" })` |
 
+For a secret with `read`, SDK sign-in requests both `tinycloud.kv/get` on the
+path above and `tinycloud.encryption/decrypt` on the secret's own key, in one
+approval. `<owner DID>` is the signed-in owner's account ID:
+
+| Secret | Key URN |
+| --- | --- |
+| `MODEL_API_KEY` | `urn:tinycloud:encryption:<owner DID>:default/secrets/model_api_key` |
+| `PROVIDER_REFRESH_TOKEN` | `urn:tinycloud:encryption:<owner DID>:default/secrets/scoped/research-notes/provider_refresh_token` |
+
 `secrets` declarations request access; they do not contain or create secret
-values. Store values with `tc.secrets.put(...)`, `tc secrets put`, or TinyCloud
-Secrets using the same name and scope. A scoped lookup does not fall back to a
-global secret: the name and scope together identify one vault entry.
+values. Store values with `tc secrets put` or TinyCloud Secrets using the same
+name and scope. If writing with the SDK's `tc.secrets.put(...)`, pass
+`namedKey: true` in its options. A scoped lookup never falls back to a global
+secret. The `secrets` field does not request decrypt on the whole
+network in SDK sign-in. For **CLI agent sign-in**, use the
+[explicit named entries](/cli/secrets#give-an-agent-read-access-to-a-secret)
+instead of the CLI's `secrets` shorthand.
 
 The example omits `did` because an ordinary app manifest grants its signed-in
 session access. Add `did` only to a manifest that targets a known backend or
@@ -144,7 +157,7 @@ manifest in application code rather than hard-coding it here.
 | `defaults` | No | Permission tier selector. Missing means `true`. |
 | `expiry` | No | Default permission expiry, using duration syntax such as `30d` or `2h`. |
 | `permissions` | No | Explicit permission entries beyond the defaults. |
-| `secrets` | No | Secret-name shorthand resolved to encrypted vault KV resources in the `secrets` space. |
+| `secrets` | No | Secret-name shorthand resolved to vault KV resources in the `secrets` space and per-secret decrypt for reads. |
 | `includePublicSpace` | No | Whether to include the public-space companion behavior. Missing means `true`. |
 
 The TinyCloud App Kit schema also accepts a descriptive top-level `resources`
@@ -203,7 +216,7 @@ Rules to keep in mind:
 - `skipPrefix: true` tells the SDK not to prepend the manifest `app_id`
 - `expiry` can override the manifest expiry for one permission
 - `description` is user-facing context and does not change authority
-- encryption permissions use raw network URNs as the path value
+- encryption permissions use raw network or named-key URNs as the path value
 
 ## Default tiers
 
