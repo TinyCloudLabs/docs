@@ -5,9 +5,11 @@ icon: "bot"
 sidebarTitle: "MCP Server"
 ---
 
-The TinyCloud MCP server exposes 24 hosted tools at its general address, or 23
-local stdio tools, to Model Context Protocol clients. If your agent can install
-and run the CLI, use the CLI instead: start at
+The TinyCloud MCP server exposes 24 hosted tools at its general address,
+`https://mcp.tinycloud.xyz/mcp`, or 23 local stdio tools, to Model Context
+Protocol clients. Until your account is connected, the general address also
+lists `connect_account`. If your agent can install and run the CLI, use the CLI
+instead: start at
 [agents.tinycloud.xyz/onboarding](https://agents.tinycloud.xyz/onboarding).
 Otherwise, clients supporting Streamable HTTP MCP and OpenKey OAuth can use
 a hosted address below. Meetings are available through the CLI.
@@ -16,8 +18,9 @@ ChatGPT, Claude, Grok and Muse each have
 [their own address](#connect-a-remote-mcp-client), with ten tools for personal
 records and installed apps' data. See
 [TinyCloud connector for AI assistants](/guides/assistant-connector). The
-general address is for other clients, and for people who want its extra tools.
-If your connection already works, keep it, whichever address it uses.
+general address is for other clients, and for people who want its extra tools:
+KV, secrets, [share links and TinyCloud One Feed](#share-and-feed-tools). All
+current tool names are under [Available tools](#available-tools). If your connection already works, keep it, whichever address it uses.
 
 ## Choose your client
 
@@ -160,14 +163,19 @@ next query resumes them. A nonretryable `NODE_ERROR` with
 `error.details.reason: "copy_unavailable"` needs the node team's resolution.
 Answer from KV instead; retrying the copy or changing its name is not a fix.
 
-Production requests 30-day grants and uses 15-minute approval links. OpenKey
-offers to renew these grants for up to 90 days from approval. A grant that
+Production requests 30-day grants and uses 15-minute approval links. Unless the
+owner unticks OpenKey's renewal box, which starts ticked for the connection, a
+grant then renews by itself for up to 90 days from approval. A grant that
 reaches a secret is requested for one hour, without renewal. The service can
 remove a connection that is not used for six days; connect and approve again to
-continue. A missing or expired session returns a fresh connect link in
-`error.details`; a missing or expired grant returns an `authority_required`
-approval link. Open the new link and retry after approval. If the owner
-declines, stop rather than asking again in that conversation.
+continue.
+
+When the connection's grant has expired, a tool answers with `AUTH_REQUIRED` and
+a fresh link in `error.details.approvalUrl`. When any other grant is missing or
+has expired, it answers with `authority_required` and a link in `approval.url`.
+Open the new link and retry after approval; signing in again or reconnecting
+does not renew a grant. If the owner declines, stop rather than asking again in
+that conversation.
 
 <Warning>
 The hosted service can observe plaintext operation inputs and results while it

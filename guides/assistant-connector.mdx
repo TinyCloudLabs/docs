@@ -98,11 +98,15 @@ returns a link instead of a result, and the assistant shows it to you.
 | Changing an installed app's database | The first time the assistant changes a row in it | Reading, adding, changing and deleting any row in that database |
 
 - An approval link works for 15 minutes and only once.
-- An approval lasts up to 30 days. OpenKey also offers to renew it for up to 90
-  days from the day you approve. That box usually starts ticked, and you can
-  untick it. When the approval ends, the connector asks again.
-- Your sign-in from step 2 lasts up to 30 days. Then your assistant asks you to
-  sign in again.
+- An approval lasts 30 days and can then renew by itself, for up to 90 days from
+  the day you approve. OpenKey's renewal box starts ticked for the connection,
+  and usually for the other approvals. Untick it if you want the approval to end
+  after 30 days.
+- When an approval has ended, the next answer that needs it contains a new
+  approval link. Open that link and approve. Signing in again or reconnecting
+  does not renew an approval.
+- Your sign-in from step 2 is separate and lasts up to 30 days. Then your
+  assistant asks you to sign in again.
 - If a connection is not used for six days, the connector can remove its
   access. You then connect and approve again.
 - If you decline, nothing is read or written, and the assistant stops that
@@ -131,7 +135,7 @@ does not need your city or location.
 ## Tools
 
 The four addresses offer the same ten tools. Once your account is connected,
-`tinycloud_connect` is no longer listed.
+`tinycloud_connect` is no longer listed, so your assistant shows nine.
 
 | Tool | What it does | Changes data |
 | --- | --- | --- |
@@ -224,8 +228,8 @@ assistant may keep what it was shown. Read
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | "TinyCloud approval is required" with a link | The connector needs an approval | Open the link, approve, then tell the assistant to continue |
-| "This approval link is unavailable" | The link expired or was already used | Ask the assistant to connect TinyCloud again |
-| `AUTH_REQUIRED` or `SESSION_NOT_FOUND` | The connection lapsed | Open the new link in the answer and approve |
+| "This approval link is unavailable" | The link expired or was already used | Ask the assistant to try again and open the new link it shows you |
+| `AUTH_REQUIRED` or `SESSION_NOT_FOUND` | The approval for the connection has ended | Open the new link in the answer and approve. Signing in again does not renew it |
 | `INPUT_INVALID` | The assistant sent something the tool does not accept. The message names the field | Ask the assistant to correct it and try again |
 | "No installed app index found" | That app has no notes for assistants, so the connector cannot open its database | Ask the assistant which installed apps it can work with |
 | `TIMEZONE_REQUIRED` | No timezone is saved yet | Tell the assistant your timezone |
