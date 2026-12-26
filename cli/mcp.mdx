@@ -154,7 +154,9 @@ must be set before the write.
 
 For questions over many records, Claude can first answer from the records and
 offer **a fast, searchable copy of your records**. This is optional and needs
-its own approval. KV records remain the source of truth. Developer reference:
+its own approval. That approval also covers reading, adding, changing and
+deleting that app's records, and for older records all of them. KV records
+remain the source of truth. Developer reference:
 the copy is the exact SQL database `xyz.tinycloud.tinyapps.<app>/index`, or
 `xyz.tinycloud.agent-data.index` for records in the older place, with
 read, write and schema authority; query refreshes derived data, not KV records.

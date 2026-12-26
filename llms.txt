@@ -67,9 +67,9 @@ have ten tools each. Local clients install `@tinycloud/mcp` alongside
 `@tinycloud/cli` and run its stdio server; MCP is not a `tc` subcommand.
 
 For hosted access, add `https://mcp.tinycloud.xyz/mcp` as a custom connector,
-complete the OpenKey sign-in, and call `tinycloud_connect`. If it returns an
+complete the OpenKey sign-in, and call `connect_account`. If it returns an
 `approvalUrl`, open that URL, approve the account-registry delegation, then
-call `tinycloud_connect` again. Continue only after it returns
+call `connect_account` again. Continue only after it returns
 `connected: true`. Later `authority_required` results carry an exact approval
 URL; approve the request and retry the original tool unchanged.
 
@@ -77,12 +77,14 @@ Local stdio requires Node.js 22.20 or later and a deployed TinyCloud node runnin
 1.6.0 or newer. Hosted apps do not require local CLI or skill installation.
 
 For personal records, ask naturally: “Log my weight: 80.5 kg today.”
-Approve connect and records access in OpenKey. `tinycloud_apps_context`
+Approve connect and records access in OpenKey. `get_apps_context`
 returns rules, catalog, local time, timezone and fast-copy state;
-`tinycloud_apps_read` lists prefixes and reads records with ETags;
-`tinycloud_apps_write` runs 1–10 ordered create, conditional edit, move or
-delete operations; `tinycloud_apps_query` refreshes the optional fast copy and
-queries selected kinds. All four are hosted-only.
+`read_app_records` lists prefixes and reads records with ETags;
+`write_app_records` runs 1–10 ordered create, conditional edit, move or
+delete operations; `query_app_records` refreshes the optional fast copy and
+queries selected kinds. All four are hosted-only. On the assistants' own
+addresses they are `tinycloud_apps_context`, `tinycloud_apps_read`,
+`tinycloud_apps_write` and `tinycloud_apps_query`.
 Each app's records use one get/list/put/delete prefix grant under
 `xyz.tinycloud.tinyapps.<app>/` in `applications`. Older records under
 `xyz.tinycloud.agent-data/` in `default` share one grant. Generic KV exact
@@ -90,13 +92,17 @@ scopes are unchanged.
 Ask for an IANA timezone once, not a city or precise location. Fresh ETags protect
 edits; `CHANGED` means re-read, not overwrite. Inspect every write outcome and
 completed move step, and report partial success rather than replaying a batch.
-In Claude Settings → Connectors → TinyCloud, `tinycloud_apps_write` can be set
-to Always allow; this does not replace OpenKey approval.
+In Claude, under Customize → Connectors → TinyCloud, `tinycloud_apps_write`, or
+`write_app_records` on the general address, can be set to Always allow; this
+does not replace OpenKey approval.
 
 Offer “a fast, searchable copy of your records” for larger questions, after
 answering from KV when no copy is approved. It is optional and separately
-approved; KV remains the source of truth. Developer detail: the exact SQL
-database is `xyz.tinycloud.agent-data.index`, with read/write/schema authority.
+approved; that approval also covers reading, adding, changing and deleting that
+app's records, and for older records all of them. KV remains the source of
+truth. Developer detail: the exact SQL database is
+`xyz.tinycloud.tinyapps.<app>/index`, or `xyz.tinycloud.agent-data.index` for
+older records, with read/write/schema authority.
 `COPY_PARTIAL` is an ok result listing remaining kinds; the next query resumes.
 A nonretryable `NODE_ERROR` with `error.details.reason: "copy_unavailable"`
 requires the node team; answer from KV rather than retrying the copy.
@@ -155,8 +161,8 @@ Use these exact data tools after selecting the profile:
 
 KV values are capped at 1 MiB. Base64 is the default lossless representation;
 UTF-8 and JSON are explicit tagged alternatives. Use `create` to prevent
-overwrite, or read an ETag with `tinycloud_kv_head` and pass it to `replace` or
-delete for optimistic concurrency. On a retryable database serialization
+overwrite, or read an ETag with `get_kv` and `metadataOnly: true` and pass it to
+`replace` or delete for optimistic concurrency. On a retryable database serialization
 conflict, re-read key state, which may still be absent, and compare the current
 ETag when present before retrying. Deleted keys disappear from reads and lists
 immediately, while retained content-addressed blob bytes, including historical
@@ -167,7 +173,7 @@ defaults are 100 rows and 1 MiB;
 hard maxima are 1,000 rows and 4 MiB. Oversized SQL results fail without silent
 truncation, and SQL BLOBs use tagged base64 values.
 
-`tinycloud_sql_execute` is destructive and non-idempotent. It requires at least
+`execute_sql` is destructive and non-idempotent. It requires at least
 one positional `?`, one `params` value per placeholder, and
 `acknowledgeDatabaseWideAuthority: true`. The tool accepts only one `INSERT`,
 `UPDATE`, or `DELETE`, but its requested `tinycloud.sql/write` capability grants
@@ -178,7 +184,7 @@ before considering another non-idempotent write.
 
 When a tool returns `authority_required`, send the owner its approval link and
 one line saying what it allows. In local stdio the owner sends back a code or
-delegation; pass it to `tinycloud_auth_import` exactly as sent, then retry the
+delegation; pass it to `import_auth_grant` exactly as sent, then retry the
 original tool. In hosted mode the owner approves and says continue, and the
 agent retries; it does not expose the import tool.
 
