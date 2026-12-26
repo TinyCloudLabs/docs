@@ -59,9 +59,11 @@ clients supporting Streamable HTTP MCP and OAuth can use hosted MCP at
 
 TinyCloud MCP supports two transports. Remote MCP clients (for example Claude
 app and ChatGPT custom connections) use OpenKey OAuth.
-Hosted mode exposes 24 tools: it adds `tinycloud_connect` and four apps tools
-to the 21-tool local surface, omitting local-only `tinycloud_auth_import` and
-`tinycloud_secrets_status`. Local clients install `@tinycloud/mcp` alongside
+Hosted mode exposes 24 tools at the general address, plus `connect_account`
+until the account is connected: it adds four personal-record tools to the
+23-tool local surface and omits the local-only `import_auth_grant`,
+`check_secrets_status` and `share_email`. The four assistants' own addresses
+have ten tools each. Local clients install `@tinycloud/mcp` alongside
 `@tinycloud/cli` and run its stdio server; MCP is not a `tc` subcommand.
 
 For hosted access, add `https://mcp.tinycloud.xyz/mcp` as a custom connector,
@@ -81,8 +83,10 @@ returns rules, catalog, local time, timezone and fast-copy state;
 `tinycloud_apps_write` runs 1–10 ordered create, conditional edit, move or
 delete operations; `tinycloud_apps_query` refreshes the optional fast copy and
 queries selected kinds. All four are hosted-only.
-Records use one get/list/put/delete prefix grant under
-`xyz.tinycloud.agent-data/` in `default`; generic KV exact scopes are unchanged.
+Each app's records use one get/list/put/delete prefix grant under
+`xyz.tinycloud.tinyapps.<app>/` in `applications`. Older records under
+`xyz.tinycloud.agent-data/` in `default` share one grant. Generic KV exact
+scopes are unchanged.
 Ask for an IANA timezone once, not a city or precise location. Fresh ETags protect
 edits; `CHANGED` means re-read, not overwrite. Inspect every write outcome and
 completed move step, and report partial success rather than replaying a batch.
@@ -141,16 +145,13 @@ in with OpenKey, so start the server with that explicit profile and
 
 Use these exact data tools after selecting the profile:
 
-- `tinycloud_account_spaces_list` - list the canonical account space registry
-- `tinycloud_account_applications_list` - list registered apps and manifests
-- `tinycloud_kv_list` - list keys in one selected space or prefix
-- `tinycloud_kv_get` - read one selected KV key
-- `tinycloud_kv_head` - read metadata and the ETag for one selected KV key
-- `tinycloud_kv_put` - create, ETag-replace, or explicitly upsert one selected KV key
-- `tinycloud_kv_delete` - delete one selected KV key, optionally guarded by its ETag
-- `tinycloud_sql_schema_inspect` - inspect one exact SQLite database
-- `tinycloud_sql_query` - run one bounded `SELECT` against one exact SQLite database
-- `tinycloud_sql_execute` - run one positional-parameterized `INSERT`, `UPDATE`, or `DELETE`
+- `list_account` - list the canonical account space registry, registered apps and manifests, or both
+- `list_kv` - list keys in one selected space or prefix
+- `get_kv` - read one selected KV key, or only its metadata and ETag with `metadataOnly: true`
+- `put_kv` - create, ETag-replace, or explicitly upsert one selected KV key
+- `delete_kv` - delete one selected KV key, optionally guarded by its ETag
+- `query_sql` - run one bounded `SELECT` against one exact SQLite database, or inspect it with `inspectSchema: true`
+- `execute_sql` - run one positional-parameterized `INSERT`, `UPDATE`, or `DELETE`
 
 KV values are capped at 1 MiB. Base64 is the default lossless representation;
 UTF-8 and JSON are explicit tagged alternatives. Use `create` to prevent

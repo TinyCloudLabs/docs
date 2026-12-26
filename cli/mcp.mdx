@@ -19,9 +19,11 @@ ChatGPT, Claude, Grok and Muse each have
 records and installed apps' data. See
 [TinyCloud connector for AI assistants](/guides/assistant-connector). The
 general address is for other clients, and for people who want its extra tools:
-KV, secrets, [share links and TinyCloud One Feed](#share-and-feed-tools). All
-current tool names are under [Available tools](#available-tools). If your
-connection already works, keep it, whichever address it uses.
+KV, secrets, [share links and TinyCloud One Feed](#share-and-feed-tools). The
+Feed tools need an agent name that only `tinycloud feed connect` in the CLI
+creates; without it, a call ends in an error. The other tools don't need that
+step. All current tool names are under [Available tools](#available-tools). If
+your connection already works, keep it, whichever address it uses.
 
 ## Choose your client
 
@@ -85,9 +87,9 @@ Add a custom connector with the address for your client:
 The first four are covered in
 [TinyCloud connector for AI assistants](/guides/assistant-connector). They have
 no KV, secret, share or TinyCloud One Feed tools. To use those in ChatGPT,
-Claude, Grok or Muse, add the general address as well. That gives you two
-separate connections, each with its own sign-in and approvals: what you approve
-on one does not apply to the other.
+Claude, Grok or Muse, add the general address as well, if your app allows more
+than one connection. That gives you two separate connections, each with its own
+sign-in and approvals: what you approve on one does not apply to the other.
 
 The client discovers OpenKey OAuth from the address, registers its OAuth
 client, and asks you to sign in. After the connector is enabled:
@@ -98,7 +100,8 @@ client, and asks you to sign in. After the connector is enabled:
    in OpenKey.
 3. Ask the client to call the same tool again. It now returns
    `connected: true`. If it returns `finishing: true` without a link, call it
-   again in a few seconds. A connected account no longer lists this tool.
+   again in a few seconds. The general address no longer lists `connect_account`
+   once your account is connected.
 4. Ask the client for what you want, such as a list of your spaces on the
    general address. When a tool returns `authority_required`, open its
    `approval.url` and retry the same tool unchanged.
@@ -109,11 +112,6 @@ local surface, and omits the local-only `import_auth_grant`,
 delegated session key for each OpenKey OAuth subject at each address, and
 accepts only delegations from an owner DID carried by that subject's
 resource-bound access token. It never receives an owner private key.
-
-To list fewer tools, add `?read_only=true` or `?toolsets=` to a hosted address,
-with a comma-separated list of `auth`, `account`, `kv`, `sql`, `knowledge`,
-`secrets`, `apps`, `feed` and `share`. Connect the account first: the connect
-tool is not listed with `read_only=true` or without `auth`.
 
 ### Keep personal records naturally
 
@@ -129,9 +127,10 @@ app is created, can need approvals of their own. Records that already live
 under `xyz.tinycloud.agent-data/` in your `default` space stay there and share
 one grant. Supply an IANA timezone once; the client must not infer your
 local date from the hosted server's clock or require your precise location.
-In **Settings → Connectors → TinyCloud**, you can set `tinycloud_apps_write`,
-or `write_app_records` on the general address, to **Always allow** to avoid
-per-call tool confirmations. This does not bypass OpenKey permission approval.
+In Claude, under **Customize**, then **Connectors**, open **TinyCloud**. There
+you can set `tinycloud_apps_write`, or `write_app_records` on the general
+address, to **Always allow** to avoid per-call tool confirmations. This does not
+bypass OpenKey permission approval.
 
 These tools are hosted only:
 
@@ -186,7 +185,7 @@ service from the path; it does not remove the node or AI-client trust boundary.
 
 ## Requirements
 
-- Node.js 20.18.1 or later
+- Node.js 22.20 or later
 - The TinyCloud CLI, signed in with `tinycloud onboard`, for local stdio
 - A hosted deployment with the apps tools for personal records; local stdio does not expose them
 - A TinyCloud node running 1.6.0 or newer
@@ -194,7 +193,7 @@ service from the path; it does not remove the node or AI-client trust boundary.
 
 ## Configure local stdio
 
-Install both packages with Node.js 20.18.1 or later:
+Install both packages with Node.js 22.20 or later:
 
 ```bash
 npm install --global @tinycloud/cli @tinycloud/mcp
@@ -217,8 +216,6 @@ Then add the local stdio server to your MCP client:
   }
 }
 ```
-
-To list fewer tools, add `"--read-only"`, or `"--toolsets", "kv,sql"`, to `args`.
 
 The server captures the selected profile at startup. Restart it to select a
 different profile. Delegation imports persist, so retry can happen in the same
@@ -291,8 +288,9 @@ grants—not keys, values, catalog text, SQL or parameters.
 `list_kv` returns at most 100 keys by default, accepts a limit from 1
 through 1,000, and reports whether the result was truncated. Pass its
 `nextCursor` as `cursor` to continue. KV reads and writes are limited to 1 MiB
-per value. On a hosted address, use `read_page` for a value that exceeds the
-100,000-character cap.
+per value. On the general address, use `read_page` for a value that exceeds the
+100,000-character cap. Local stdio has `read_page` too; the assistants' own
+addresses don't.
 
 `get_kv` returns the byte length, metadata, and a tagged
 representation. Base64 is the default and preserves arbitrary files exactly;
@@ -406,23 +404,6 @@ key. `manage_shares` revokes a share made with the same connection or profile.
 The Feed tools need the agent name set up with `tinycloud feed connect` in the
 CLI. They read and write that agent's Feed databases only, each with its own
 approval.
-
-## Events
-
-The general address and local stdio also support MCP Events
-(`io.modelcontextprotocol/events`) for clients that implement that extension.
-The assistants' own addresses do not.
-
-| Event | Fires when |
-|---|---|
-| `tinycloud.record.changed` | KV keys in one space, optionally under a prefix, are added or removed, or updated when `watchEtags` is on. It watches the first 100 keys listed |
-| `tinycloud.feed.responded` | A key is added or updated under `xyz.tinycloud.feed/responses/` in the `applications` space |
-| `tinycloud.grant.expiring` | An approved capability ends within the chosen window, 48 hours by default |
-
-Clients can poll or stream events. The general address can also deliver them to
-a webhook. A subscription uses access that is already approved: without it, the
-client gets an error, not an approval link. To read answers to cards from
-`publish_feed_card`, call `list_feed_responses`.
 
 ## Owner profiles
 

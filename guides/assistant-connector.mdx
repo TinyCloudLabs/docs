@@ -14,8 +14,9 @@ that kind of access.
 
 This page covers the connector at the addresses for ChatGPT, Claude, Grok and
 Muse. All four offer the same ten tools. For secrets, files, other key-value
-data or databases, share links and TinyCloud One Feed, use the
-[general address](/cli/mcp) or the CLI instead.
+data or databases, and share links, use the [general address](/cli/mcp) or the
+CLI instead. TinyCloud One Feed needs a setup step in the CLI first: see
+[Share and Feed tools](/cli/mcp#share-and-feed-tools).
 
 ## Before you start
 
@@ -65,38 +66,41 @@ only need an address if your assistant asks you to enter one.
 
 ## What the assistant can reach
 
-After you approve it, and only then, the assistant can reach:
+The assistant can reach only what you approve. The table under
+[Approvals](#approvals) lists each kind of access. For the databases of your
+installed apps, note that:
 
-- **The lists of your spaces and apps**, once you approve the connection.
-- **Your personal records.** It can read them, or read, add, change and delete
-  them.
-- **Databases of your installed apps.** This covers any app that keeps a
-  database in your TinyCloud and describes it in notes for assistants. It can
-  include sensitive data, such as a food and weight log, if you installed an app
-  that keeps one. One approval covers one whole database, not a single table or
-  row. The assistant can read it or, with a separate approval, add, change and
-  delete its rows.
-- **Those apps' notes**, which say what each app stores.
+- This covers any app that keeps a database in your TinyCloud and has notes for
+  assistants. The connector checks only that the app has notes, not what they
+  say.
+- A database can hold sensitive data, such as a food and weight log.
+- One approval covers one whole database, not a single table or row.
 
-It cannot open other files that an app keeps, such as photos. When you let it
-find installed apps, it can see the names of those files.
+The assistant cannot open other files that an app keeps, such as photos. When
+you let it find installed apps, it can see the names of those files.
 
 ## Approvals
 
 The connector asks before it can do anything new. A tool that needs access
 returns a link instead of a result, and the assistant shows it to you.
 
-| Approval | When it is asked for | What it allows |
-| --- | --- | --- |
-| Connection | The first time you connect | Seeing the lists of your spaces and of the apps in your TinyCloud account |
-| Lists of personal apps | When the assistant looks for your records or creates an app for them | Reading the list of apps that hold your records. An older list, from before each app had its own folder, needs a second approval |
-| An app's records | The first time the assistant works with an app, such as todos | Reading that app's records, or reading and changing them. Records in the older layout share one approval, which covers all of them |
-| Searchable copy | The first time you ask a question across many records of an app | Keeping and querying a searchable copy of that app's records |
-| Finding installed apps | When the assistant looks for your installed apps | Seeing the names of everything in the space where your apps keep data, but not the contents. If you name one app, only the names of its notes |
-| An installed app's notes | When the assistant opens one of its notes | Reading that note |
-| Reading an installed app's database | The first time the assistant looks into that database | Reading everything in that database |
-| Changing an installed app's database | The first time the assistant changes a row in it | Reading, adding, changing and deleting any row in that database |
+OpenKey describes some requests more broadly than what they allow. The last
+column gives its words, so that you can recognize a request.
 
+| Approval | What it allows | What OpenKey calls it |
+| --- | --- | --- |
+| **Connection**, the first time you connect | Seeing the lists of your spaces and of the apps in your TinyCloud account. It changes nothing | “Manage your TinyCloud account” |
+| **List of personal apps**, when the assistant looks for your records or creates an app for them | Reading the list of apps that hold your records. Older records, saved before each app had its own folder, are on a second list that needs its own approval | “Read application data” |
+| **An app's records**, the first time the assistant works with an app, such as todos | Reading that app's records, or reading, adding, changing and deleting them. Older records are kept together, so one approval covers all of them | To read: “Read application data”. To change: “Read and update application data” and “Delete data associated with” the app's ID. To change older records: “Read, change and delete your data” |
+| **Searchable copy**, the first time you ask a question across many records of an app | Keeping and searching a copy of that app's records. It also allows reading, adding, changing and deleting the records themselves. For older records, that means all of them | “Read, change or delete any row in the … database” and “Edit and delete this app's tables”, together with the words for changing records |
+| **Finding installed apps**, when the assistant looks for them | Seeing the names of everything in the space where your apps keep data, but not the contents. If you name one app, only the names of its notes | “Read data in all your apps”. For one app: “Read application data” |
+| **An installed app's notes**, when the assistant opens one | Reading that note. Notes say what the app stores | “Read application data” |
+| **Reading an installed app's database**, the first time the assistant looks into it | Reading everything in that database | “Read application data” |
+| **Changing an installed app's database**, the first time the assistant changes a row in it | Reading, adding, changing and deleting any row in that database | “Read, change or delete any row in the … database” |
+
+- A real approval link starts with `https://mcp.tinycloud.xyz/` and names your
+  assistant, for example `https://mcp.tinycloud.xyz/claude/connect?state=…`. It
+  then opens OpenKey at `openkey.so`.
 - An approval link works for 15 minutes and only once.
 - An approval lasts 30 days and can then renew by itself, for up to 90 days from
   the day you approve. OpenKey's renewal box starts ticked for the connection,
@@ -112,12 +116,18 @@ returns a link instead of a result, and the assistant shows it to you.
 - If you decline, nothing is read or written, and the assistant stops that
   request.
 - On the connection approval, OpenKey names your assistant, such as "Claude via
-  TinyCloud". The later approvals say **Not verified** instead, because OpenKey
-  names an assistant only for the connection. A line below says what in the
-  request goes beyond that.
+  TinyCloud". The later approvals say **Not verified** instead, with one of
+  these lines below:
+  - "This link asks for a space Claude via TinyCloud is not allowed to ask for."
+  - "This link asks to do something Claude via TinyCloud is not allowed to do."
+  - "This link asks for a service Claude via TinyCloud is not allowed to use."
+
+  You see this on normal requests too. OpenKey puts your assistant's name only
+  on the connection approval, and treats every request for your records or your
+  apps' data as going beyond it. You decide whether to allow it.
 - The page shows the reason for the request and says that OpenKey can't confirm
   it. Approve only a link that your own assistant just showed you, and only if
-  the access listed is what you asked for.
+  the request matches what you asked for.
 
 ## What you can ask
 
@@ -134,8 +144,7 @@ does not need your city or location.
 
 ## Tools
 
-The four addresses offer the same ten tools. Once your account is connected,
-`tinycloud_connect` is no longer listed, so your assistant shows nine.
+The four addresses offer the same ten tools.
 
 | Tool | What it does | Changes data |
 | --- | --- | --- |
@@ -178,12 +187,14 @@ did I finish this month?". For those, the connector can keep a searchable copy
 of one app's records.
 
 - It is optional and needs its own approval.
-- It is a copy. Your records stay the source of truth, and a query never
-  changes them.
-- A query is one `SELECT` or `WITH` statement in SQLite syntax over a table
-  named `entries`, with the columns `key`, `kind`, `folder`, `id`, `day`, `v`,
-  `at`, `by`, `data` and `rec`.
-- The first query for an app builds the copy and can take several seconds.
+- That approval covers more than the copy. It also lets the assistant read, add,
+  change and delete that app's records. For older records, it covers the older
+  records of all your apps. If you already approved changes to those records, it
+  asks only for the copy.
+- It is a copy. Your records stay the source of truth, and asking a question
+  never changes them.
+- The assistant turns your question into one search that can only read the copy.
+- The first question about an app builds the copy and can take several seconds.
 
 ## What the connector cannot do
 
@@ -220,8 +231,21 @@ assistant may keep what it was shown. Read
   **Settings**. Under **Apps & Access**, find the assistant, choose
   **Disconnect** next to **MCP access**, then **Disconnect app**. Its access
   usually ends within a minute and always within five.
-- **Renewal:** disconnecting does not stop approvals from renewing. To stop that
-  too, choose **Stop renewal** under **Renewing permissions** in the same place.
+
+Disconnecting does not end your approvals: the connector keeps them until it
+cleans up after six days without use, so if you add the assistant again soon, it
+may not ask you again.
+
+- **To stop renewal:** in the same place in OpenKey, look under **Other renewing
+  permissions**, not under the assistant, and choose **Stop renewal**. One row
+  can cover several assistants, so stopping it can stop another assistant's
+  renewal too. The approval still runs to the end of its first 30 days. If those
+  have passed, it ends right away.
+- **To end an approval early:** sign in at
+  [account.tinycloud.xyz/delegations](https://account.tinycloud.xyz/delegations).
+  Under **Granted by you**, find the approval by the data it covers, because the
+  assistant's name may not be shown. Choose **Revoke**, then **Revoke
+  delegation**. This also stops its renewal, and you cannot undo it.
 
 ## If something goes wrong
 
@@ -229,7 +253,7 @@ assistant may keep what it was shown. Read
 | --- | --- | --- |
 | "TinyCloud approval is required" with a link | The connector needs an approval | Open the link, approve, then tell the assistant to continue |
 | "This approval link is unavailable" | The link expired or was already used | Ask the assistant to try again and open the new link it shows you |
-| `AUTH_REQUIRED` or `SESSION_NOT_FOUND` | The approval for the connection has ended | Open the new link in the answer and approve. Signing in again does not renew it |
+| `AUTH_REQUIRED` or `SESSION_NOT_FOUND` | You have not approved the connection yet, or that approval has ended | Open the link in the answer and approve. Signing in again does not replace the approval |
 | `INPUT_INVALID` | The assistant sent something the tool does not accept. The message names the field | Ask the assistant to correct it and try again |
 | "No installed app index found" | That app has no notes for assistants, so the connector cannot open its database | Ask the assistant which installed apps it can work with |
 | `TIMEZONE_REQUIRED` | No timezone is saved yet | Tell the assistant your timezone |
