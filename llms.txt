@@ -108,17 +108,19 @@ A nonretryable `NODE_ERROR` with `error.details.reason: "copy_unavailable"`
 requires the node team; answer from KV rather than retrying the copy.
 
 Production compose sets `TC_MCP_DELEGATION_EXPIRY=30d` and
-`TC_MCP_APPROVAL_TTL_SECONDS=900`. Standalone defaults remain `1h` and 300
+`TC_MCP_APPROVAL_TTL_SECONDS=900`. Standalone defaults are `30d` and 300
 seconds. `TC_HOST` defaults to `https://tee.node.tinycloud.xyz`.
 Missing/expired sessions return a fresh connect link in `error.details`;
-missing/expired grants return an `authority_required` link. Renew through
-owner approval; stop if declined.
+missing/expired grants return an `authority_required` link. Unless they reach a
+secret, approvals can renew by themselves for up to 90 days if the owner leaves
+renewal on; otherwise renew through owner approval; stop if declined.
 
 Hosted text carries readable canonical JSON alongside structuredContent,
 except successful secret values remain structured-only. Read-only results over
 100,000 characters fail with narrowing guidance; write results are never
-truncated by this cap. Logs contain only tool, outcome code, duration and
-successful replayed-grant count, never keys, values, catalog text, SQL or params.
+truncated by this cap. Logs contain only tool, address name, outcome code,
+duration and successful replayed-grant count, never keys, values, catalog text,
+SQL or params.
 
 The MCP data surface can discover account spaces and applications; list, read,
 inspect, create, replace, upsert, and delete selected KV values; inspect one

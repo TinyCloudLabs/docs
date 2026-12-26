@@ -45,9 +45,9 @@ You do not need to install anything or paste a key.
 5. The page then says "Approved. Go back to your agent." Close it, go back to
    the assistant and tell it to continue.
 
-Signing in does not give the assistant access to your data. Step 4 lets it see
+The first time, the assistant needs your approval in step 4 before it can see
 the lists of your spaces and apps. Your records and your apps' data need their
-own approvals later.
+own approvals.
 
 Each assistant uses its own address. Connecting TinyCloud in two assistants
 gives you two separate connections, each with its own approvals. The
@@ -91,8 +91,8 @@ column gives its words, so that you can recognize a request.
 | --- | --- | --- |
 | **Connection**, the first time you connect | Seeing the lists of your spaces and of the apps in your TinyCloud account. It changes nothing | “Manage your TinyCloud account” |
 | **List of personal apps**, when the assistant looks for your records or creates an app for them | Reading the list of apps that hold your records. Older records, saved before each app had its own folder, are on a second list that needs its own approval | “Read application data” |
-| **An app's records**, the first time the assistant works with an app, such as todos | Reading that app's records, or reading, adding, changing and deleting them. Older records are kept together, so one approval covers all of them | To read: “Read application data”. To change: “Read and update application data” and “Delete data associated with” the app's ID. To change older records: “Read, change and delete your data” |
-| **Searchable copy**, the first time you ask a question across many records of an app | Keeping and searching a copy of that app's records. It also allows reading, adding, changing and deleting the records themselves. For older records, that means all of them | “Read, change or delete any row in the … database” and “Edit and delete this app's tables”, together with the words for changing records |
+| **An app's records**, the first time the assistant works with an app, such as todos | Reading that app's records, or reading, adding, changing and deleting them. Older records are kept together, so one approval covers all of them | To read: “Read application data”. To change: “Read and update application data” and “Delete data associated with” the app's ID. To change older records: “Read, change and delete your data”. A first request to change records also shows “Read application data”, because it includes the list of apps |
+| **Searchable copy**, the first time you ask a question across many records of an app | Keeping and searching a copy of that app's records. It also allows reading, adding, changing and deleting the records themselves. For older records, that means all of them | “Read, change or delete any row in the … database” and “Edit and delete this app's tables” (for older records, “Edit and delete tables in application data”), together with the words for changing records |
 | **Finding installed apps**, when the assistant looks for them | Seeing the names of everything in the space where your apps keep data, but not the contents. If you name one app, only the names of its notes | “Read data in all your apps”. For one app: “Read application data” |
 | **An installed app's notes**, when the assistant opens one | Reading that note. Notes say what the app stores | “Read application data” |
 | **Reading an installed app's database**, the first time the assistant looks into it | Reading everything in that database | “Read application data” |
@@ -237,10 +237,11 @@ cleans up after six days without use, so if you add the assistant again soon, it
 may not ask you again.
 
 - **To stop renewal:** in the same place in OpenKey, look under **Other renewing
-  permissions**, not under the assistant, and choose **Stop renewal**. One row
-  can cover several assistants, so stopping it can stop another assistant's
-  renewal too. The approval still runs to the end of its first 30 days. If those
-  have passed, it ends right away.
+  permissions**, not under the assistant, and choose **Stop renewal**. If
+  OpenKey shows an entry called TinyCloud, the renewals can appear there instead.
+  One row can combine several approvals, such as those for different installed
+  apps or for other assistants, and stopping it stops them all. An approval still
+  runs to the end of its first 30 days. If those have passed, it ends right away.
 - **To end an approval early:** sign in at
   [account.tinycloud.xyz/delegations](https://account.tinycloud.xyz/delegations).
   Under **Granted by you**, find the approval by the data it covers, because the
