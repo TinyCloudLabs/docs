@@ -5,20 +5,21 @@ icon: "link"
 sidebarTitle: "Sharing Links"
 ---
 
-Sharing links provide read-only access to a KV path and the keys beneath it
-without requiring the recipient to have a TinyCloud account. The SDK packages
-a scoped delegation and an ephemeral private key into a `tc1:` bearer token.
+This guide creates a read-only link to a key in TinyCloud's key-value (KV)
+store and the keys beneath it. The recipient does not need a TinyCloud account.
+The SDK packages a signed grant and a new private key into a `tc1:` bearer token.
 
 <Tip>
-To send a file that opens in the Share viewer, or to address it to an email
-address or domain, use [`tc share publish`](/cli/share) and the
+To send a file that opens in the Share viewer, or to address it to a specific
+email address, use [`tc share publish`](/cli/share) and the
 [Share viewer](/guides/share-viewer) instead. This page covers the lower-level
 SDK token.
 </Tip>
 
 ## Store data and generate a link
 
-The generating SDK instance must be signed in and have delegation capability.
+In this example, `tc` is a signed-in Node or Web SDK client with permission to
+write `my-document` and grant read access to it.
 
 ```typescript
 const stored = await tc.kv.put("my-document", {
@@ -36,7 +37,8 @@ if (!shared.ok) throw new Error(shared.error.message);
 const shareUrl = shared.data.url;
 ```
 
-Send `shareUrl` directly to the recipient.
+Pass `shareUrl` to the recipient privately. Without `baseUrl`, it is a token
+for the receiving app, not a clickable web address.
 
 `sharing.generate()` is available from both the Node and Web SDKs. By default,
 the generated delegation grants `tinycloud.kv/get` and
@@ -49,16 +51,18 @@ Use `my-document/` to share only the keys beneath `my-document`.
 
 ### Check before you generate
 
-A session can only issue a sharing delegation from authority it holds without
-restrictions. `preflightGenerate()` answers that without side effects:
+`preflightGenerate()` checks whether the current session can grant access
+without a new signature. It does not create a link. If you set an explicit
+expiry or actions in `generate()`, pass the same values to this check.
 
 ```typescript
 const check = tc.sharing.preflightGenerate({ path: "my-document" });
 // "ok", "caveated" (only restricted authority covers it), or "not-covered"
 ```
 
-Generate only on `"ok"`. A caveated session cannot pass its restrictions on to
-the link's delegation.
+To share using only the current session, proceed on `"ok"`. A session cannot
+pass its restrictions on to the link. A client with a signer can still request
+a fresh signature if the session alone cannot grant access.
 
 ## Receive the same key
 
@@ -83,11 +87,13 @@ beneath that path, pass its full KV path, including any app prefix.
 
 ## What the link contains
 
+The link from this example contains:
+
 - schema version `1`
 - the full shared KV path
 - the TinyCloud host and owner space ID
 - a signed read delegation
-- a private JWK for the generated share principal
+- the share's private key in JSON Web Key (JWK) format
 
 Anyone who has the URL can exercise the embedded authority until it expires or
 the delegation is revoked. Do not log sharing links or put them in analytics,
