@@ -11,6 +11,11 @@ its key to your encryption network; reading it back uses a node-mediated
 decrypt on that network. For the trust boundary, see
 [Data Vault](/concepts/data-vault).
 
+For an API key, password, or token stored with `tc secrets`, use the
+[named-secret approval](/cli/secrets#give-an-agent-read-access-to-a-secret)
+instead. The `vault.get` and `getShared` examples here use network-wide
+decrypt, not a TinyCloud Secret's own key.
+
 ## Sign in
 
 ```typescript

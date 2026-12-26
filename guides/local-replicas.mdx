@@ -486,9 +486,10 @@ instead of silently switching to non-durable in-memory storage.
   protect against the same operating-system user.
 - Sync grants do not grant decryption. Replicating the secrets space, a `vault/` folder, or `/` (the whole space) requires explicit opt-in: `tc replica sync --allow-secrets` on the CLI, or
   `openReplica({ allowSecrets: true })` in the browser. It copies encrypted
-  secret material to the device. If you separately grant decrypt, note that
-  decrypt authority is network-wide today, not limited to one secret name. Do
-  not use it unless that scope is acceptable.
+  secret material to the device. To let the recipient open a named TinyCloud
+  Secret, grant decrypt on its own key separately. Use the
+  [named-secret approval](/cli/secrets#give-an-agent-read-access-to-a-secret),
+  not decrypt on the whole network.
 - **Since CLI 1.1.0:** `tc auth logout` deletes local replicas for that
   CLI profile by default; pass `--keep-replicas` to keep them. Logout does not
   revoke the profile's grants on the node. To revoke node-side authority, use

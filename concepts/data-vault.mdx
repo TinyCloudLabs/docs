@@ -23,6 +23,15 @@ claim that a key-release service, an authorized client or hosted MCP cannot
 obtain plaintext. Metadata, paths and access patterns may remain visible.
 See [Security and trust](/concepts/security-and-trust).
 
+TinyCloud Secrets uses the vault's KV storage but gives each new secret its own
+key. Reading one takes two permissions in one approval: `tinycloud.kv/get` on
+its `vault/secrets/<NAME>` entry in the `secrets` space, and
+`tinycloud.encryption/decrypt` on
+`urn:tinycloud:encryption:<owner DID>:default/secrets/<lowercase NAME>`.
+For a scoped secret, insert `scoped/<scope>/` after `secrets/` in both paths.
+Use the [named-secret approval](/cli/secrets#give-an-agent-read-access-to-a-secret),
+not the network-wide decrypt in the [general vault example](/guides/data-vault#sign-in).
+
 ## What the vault is for
 
 - client-side encrypted KV storage
