@@ -66,6 +66,12 @@ until the account is connected: it adds four personal-record tools to the
 have ten tools each. Local clients install `@tinycloud/mcp` alongside
 `@tinycloud/cli` and run its stdio server; MCP is not a `tc` subcommand.
 
+On the general address, use `open_share` to open a link and `manage_shares` to
+list or end shares. Creating a share link isn't available through hosted MCP
+yet. Do not call `publish_share` there; tell the owner to use an agent that can
+run the TinyCloud CLI: https://agents.tinycloud.xyz/publish or
+https://agents.tinycloud.xyz/share.
+
 For hosted access, add `https://mcp.tinycloud.xyz/mcp` as a custom connector,
 complete the OpenKey sign-in, and call `connect_account`. If it returns an
 `approvalUrl`, open that URL, approve the account-registry delegation, then
