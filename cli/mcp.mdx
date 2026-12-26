@@ -247,10 +247,10 @@ own addresses use the names in
 | `execute_sql` | Run one positional-parameterized `INSERT`, `UPDATE`, or `DELETE` |
 | `get_secret` | Read and decrypt one delegated secret |
 | `check_secrets_status` | Inspect delegated secret readiness without reading values (local only) |
-| `publish_share` | Unavailable on hosted MCP. In local stdio, publish a text file as a share link for anyone, or share it with one email address |
+| `publish_share` | Unavailable on hosted MCP. In local stdio, publish a text file as a public link with `artifactId`, the owner's profile, and `--allow-owner-profile` |
 | `open_share` | Open a TinyCloud share link, or a versioned file the owner published |
 | `manage_shares` | List shares and file versions, revoke a share, or renew a renewable link |
-| `share_email` | Share a text file with one email address (local only) |
+| `share_email` | Local-only tool. To share by email, use the [CLI](/cli/share) |
 | `publish_feed_card` | Publish or revise a TinyCloud One Feed card |
 | `list_feed_responses` | Read the owner's answers and comments on the agent's Feed cards |
 | `record_feed_handling` | Record that the agent acknowledged, finished or failed a response |
@@ -401,13 +401,12 @@ Creating a share link isn't available through hosted MCP yet. Do not call
 CLI, with [publish](https://agents.tinycloud.xyz/publish) or
 [share](https://agents.tinycloud.xyz/share).
 
-In local stdio, `publish_share` takes text content of up to 1 MiB. Without a
-`recipient` it returns a link, and anyone with the link can open it, so ask the
-owner before making one. With a `recipient` email address, only that person can
-open the share. A share lasts 7 days by default and 30 days at most. A default
-link ends sooner if the connection's own approval does. Publishing needs
-approval for a folder in the owner's TinyCloud, and an email share also needs
-approval for its key.
+In local stdio, `publish_share` takes up to 1 MiB of text. Pass an `artifactId`
+(`"new"` for a new artifact) and run the server with the owner's profile and
+`--allow-owner-profile`. Anyone with the link can open it, so ask the owner
+first. Links last 7 days by default and 30 days at most. A default link ends
+sooner if the connection's own approval does. For other shares, use the CLI
+guides above.
 
 The Feed tools need the agent name set up with `tinycloud feed connect` in the
 CLI. They read and write that agent's Feed databases only, each with its own
