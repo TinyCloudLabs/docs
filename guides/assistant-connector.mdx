@@ -1,16 +1,16 @@
 ---
 title: "TinyCloud connector for AI assistants"
-description: "Let an assistant work with your personal records and your installed apps' data in your own TinyCloud space, when you ask"
+description: "Let an MCP app work with your personal records and your installed TinyCloud apps' data in your own TinyCloud space, when you ask"
 icon: "plug"
 sidebarTitle: "Assistant connector"
 ---
 
-The TinyCloud connector lets an AI assistant work with your personal records:
-todos, goals, reading lists and other things you keep track of. The records
-live in your own TinyCloud space. The assistant can read, add, change, move,
-delete and search them. It can also read and change data that your installed
-TinyCloud apps keep in databases. It can do any of this only after you approve
-that kind of access.
+The TinyCloud connector lets an MCP app like Claude or ChatGPT work with your
+personal records: todos, goals, reading lists and other things you keep track
+of. The records live in your own TinyCloud space. The MCP app can read, add,
+change, move, delete and search them. It can also read and change data that
+your installed TinyCloud apps keep in databases. It can do any of this only
+after you approve that kind of access.
 
 This page covers the connector at the addresses for ChatGPT, Claude, Grok and
 Muse. All four offer the same ten tools. For secrets, files, other key-value
@@ -25,7 +25,7 @@ step in the CLI first: see [Share and Feed tools](/cli/mcp#share-and-feed-tools)
 
 You need:
 
-- An assistant that lists TinyCloud in its connector directory, or that lets
+- An MCP app that lists TinyCloud in its connector directory, or that lets
   you add a custom connector by its address.
 - A TinyCloud account. If you do not have one, you create it during sign-in
   with an email address, a passkey or Google.
@@ -34,75 +34,77 @@ You do not need to install anything or paste a key.
 
 ## Connect
 
-1. Open your assistant's connector settings. If its directory lists
+1. Open your MCP app's connector settings. If its directory lists
    **TinyCloud**, choose **Connect** there. Otherwise add a custom connector
-   with your assistant's address from the table below. In Claude, both are
+   with your MCP app's address from the table below. In Claude, both are
    under **Customize**, then **Connectors**.
 2. Sign in with OpenKey, TinyCloud's sign-in service. OpenKey shows the name of
-   the assistant that is asking. Choose **Allow**.
-3. Ask the assistant to connect TinyCloud. The first time, it shows you an
+   the MCP app that is asking. Choose **Allow**.
+3. Ask the MCP app to connect TinyCloud. The first time, it shows you an
    approval link.
-4. Open the link. The page is titled **Sign in to** and your assistant's name,
+4. Open the link. The page is titled **Sign in to** and your MCP app's name,
    such as **Sign in to Claude via TinyCloud**. Read what it asks for and
    choose **Approve**.
 5. The page then says "Approved. Go back to your agent." Close it, go back to
-   the assistant and tell it to continue.
+   the MCP app and tell it to continue.
 
-The first time, the assistant needs your approval in step 4 before it can see
-the lists of your spaces and apps. Your records and your apps' data need their
-own approvals.
+The first time you connect, the MCP app needs your approval in step 4 to see
+the lists of your spaces and TinyCloud apps. Your personal records and your
+installed TinyCloud apps' data need their own approvals.
 
-Each assistant uses its own address. Connecting TinyCloud in two assistants
-gives you two separate connections, each with its own approvals. The
-[general address](/cli/mcp) is a separate connection too. If TinyCloud already
-works in your assistant, keep that connection, whichever address it uses.
+Each approval belongs to one connected MCP app at one address. Another MCP app
+needs its own approvals, even if you connect it to the same address. The
+[general address](/cli/mcp) is a separate connection with its own approvals.
+If TinyCloud already works in your MCP app, keep that connection, whichever
+address it uses.
 
-| Assistant | Address |
+Your MCP app may ask for an approval again, for example after a TinyCloud
+update. That doesn't change your saved data.
+
+| MCP app | Address |
 | --- | --- |
 | Claude | `https://mcp.tinycloud.xyz/claude/mcp` |
 | ChatGPT | `https://mcp.tinycloud.xyz/chatgpt/mcp` |
 | Grok | `https://mcp.tinycloud.xyz/grok/mcp` |
 | Muse | `https://mcp.tinycloud.xyz/muse/mcp` |
 
-Whether TinyCloud appears in a directory is decided by that assistant. You
-only need an address if your assistant asks you to enter one.
+Whether TinyCloud appears in a directory is up to that MCP app's maker. You
+only need an address if it asks for one.
 
-## What the assistant can reach
+## What the MCP app can reach
 
-The assistant can reach only what you approve. The table under
-[Approvals](#approvals) lists each kind of access. For the databases of your
-installed apps, note that:
+The MCP app can reach only what you approve. The table under
+[Approvals](#approvals) lists each kind of access. For installed TinyCloud apps:
 
-- This covers any app that keeps a database in your TinyCloud and has notes for
-  assistants. The connector checks only that the app has notes, not what they
-  say.
+- The connector can open their databases if the TinyCloud apps have notes for
+  MCP apps. It checks that the notes exist, not what they say.
 - A database can hold sensitive data, such as a food and weight log.
 - One approval covers one whole database, not a single table or row.
 
-The assistant cannot open other files that an app keeps, such as photos. When
-you let it find installed apps, it can see the names of those files.
+The MCP app cannot open other files a TinyCloud app keeps, such as photos.
+When you let it find installed TinyCloud apps, it can see the file names.
 
 ## Approvals
 
 The connector asks before it can do anything new. A tool that needs access
-returns a link instead of a result, and the assistant shows it to you.
+returns a link instead of a result, and the MCP app shows it to you.
 
 OpenKey describes some requests more broadly than what they allow. The last
-column gives its words, so that you can recognize a request.
+column gives words to look for on the approval page.
 
-| Approval | What it allows | What OpenKey calls it |
+| Approval | What it allows | What you see in OpenKey |
 | --- | --- | --- |
-| **Connection**, the first time you connect | Seeing the lists of your spaces and of the apps in your TinyCloud account. It changes nothing | “Manage your TinyCloud account” |
-| **List of personal apps**, when the assistant looks for your records or creates an app for them | Reading the list of apps that hold your records. Older records, saved before each app had its own folder, are on a second list that needs its own approval | “Read application data” |
-| **An app's records**, the first time the assistant works with an app, such as todos | Reading that app's records, or reading, adding, changing and deleting them. Older records are kept together, so one approval covers all of them | To read: “Read application data”. To change: “Read and update application data” and “Delete data associated with” the app's ID. To change older records: “Read, change and delete your data”. A first request to change records also shows “Read application data”, because it includes the list of apps |
-| **Searchable copy**, the first time you ask a question across many records of an app | Keeping and searching a copy of that app's records. It also allows reading, adding, changing and deleting the records themselves. For older records, that means all of them | “Read, change or delete any row in the … database” and “Edit and delete this app's tables” (for older records, “Edit and delete tables in application data”), together with the words for changing records |
-| **Finding installed apps**, when the assistant looks for them | Seeing the names of everything in the space where your apps keep data, but not the contents. If you name one app, only the names of its notes | “Read data in all your apps”. For one app: “Read application data” |
-| **An installed app's notes**, when the assistant opens one | Reading that note. Notes say what the app stores | “Read application data” |
-| **Reading an installed app's database**, the first time the assistant looks into it | Reading everything in that database | “Read application data” |
-| **Changing an installed app's database**, the first time the assistant changes a row in it | Reading, adding, changing and deleting any row in that database | “Read, change or delete any row in the … database” |
+| **Connection**, the first time you connect | Seeing the lists of your spaces and TinyCloud apps. It changes nothing | “Manage your TinyCloud account” |
+| **List of TinyCloud apps that hold records**, when the MCP app looks for your records or creates a TinyCloud app for them | Reading the list of TinyCloud apps that hold your records. Older ones are on a second list that needs its own approval | “Read application data” |
+| **A TinyCloud app's records**, the first time the MCP app works with a TinyCloud app, such as todos | Reading its records, or reading, adding, changing and deleting them. Outside of search, one older-layout approval covers all records in that layout | To read: “Read application data”. To change: “Read and update application data” and “Delete data associated with” the TinyCloud app's ID. To change older records: “Read, change and delete your data”. A first request to change records also shows “Read application data”, because it includes the list of TinyCloud apps |
+| **Searchable copy**, the first time you ask a question across many records of a TinyCloud app | Reading that TinyCloud app's original records and reading or changing the copy. Older TinyCloud apps share one copy. The change and delete permissions cover only the copy and the small markers that say when it needs an update. | OpenKey can show “Read application data”, “Read and update application data”, “Delete data associated with” the TinyCloud app's ID, “Read, change or delete any row in the … database” and “Edit and delete this app's tables”. For older records, “Read, change and delete your data” replaces the update and delete lines, and “Edit and delete tables in application data” replaces the line about this app's tables. Under **Reason provided by the requester**: “This approval doesn't let it change or delete your original records.” |
+| **Finding installed TinyCloud apps**, when the MCP app looks for them | Seeing the names of everything in the space where installed TinyCloud apps keep data, but not the contents. If you name one, only the names of its notes | “Read data in all your apps”. For one TinyCloud app: “Read application data” |
+| **An installed TinyCloud app's notes**, when the MCP app opens one | Reading that note. Notes say what the TinyCloud app stores | “Read application data” |
+| **Reading an installed TinyCloud app's database**, the first time the MCP app looks into it | Reading everything in that database | “Read application data” |
+| **Changing an installed TinyCloud app's database**, the first time the MCP app changes a row in it | Reading, adding, changing and deleting any row in that database | “Read, change or delete any row in the … database” |
 
 - A real approval link starts with `https://mcp.tinycloud.xyz/` and names your
-  assistant, for example `https://mcp.tinycloud.xyz/claude/connect?state=…`. It
+  MCP app, for example `https://mcp.tinycloud.xyz/claude/connect?state=…`. It
   then opens OpenKey at `openkey.so`.
 - An approval link works for 15 minutes and only once.
 - An approval lasts 30 days and can then renew by itself, for up to 90 days from
@@ -110,26 +112,26 @@ column gives its words, so that you can recognize a request.
   and usually for the other approvals. Untick it if you want the approval to end
   after 30 days.
 - When an approval has ended, the next answer that needs it contains a new
-  approval link. Open that link and approve. Signing in again or reconnecting
-  does not renew an approval.
+  approval link. Open that link and approve. Signing in or reconnecting does
+  not replace that approval.
 - Your sign-in from step 2 is separate and lasts up to 30 days. Then your
-  assistant asks you to sign in again.
+  MCP app asks you to sign in again.
 - If a connection is not used for six days, the connector can remove its
   access. You then connect and approve again.
-- If you decline, nothing is read or written, and the assistant stops that
+- If you decline, nothing is read or written, and the MCP app stops that
   request.
-- On the connection approval, OpenKey names your assistant, such as "Claude via
+- On the connection approval, OpenKey names your MCP app, such as "Claude via
   TinyCloud". The later approvals say **Not verified** instead, with one of
   these lines below:
   - "This link asks for a space Claude via TinyCloud is not allowed to ask for."
   - "This link asks to do something Claude via TinyCloud is not allowed to do."
   - "This link asks for a service Claude via TinyCloud is not allowed to use."
 
-  You see this on normal requests too. OpenKey puts your assistant's name only
+  You see this on normal requests too. OpenKey puts your MCP app's name only
   on the connection approval, and treats every request for your records or your
-  apps' data as going beyond it. You decide whether to allow it.
+  TinyCloud apps' data as going beyond it. You decide whether to allow it.
 - The page shows the reason for the request and says that OpenKey can't confirm
-  it. Approve only a link that your own assistant just showed you, and only if
+  it. Approve only a link that your own MCP app just showed you, and only if
   the request matches what you asked for.
 
 ## What you can ask
@@ -141,7 +143,7 @@ column gives its words, so that you can recognize a request.
 - "Use a searchable copy to count the todos I finished this month."
 - "Which of my installed TinyCloud apps can you work with?"
 
-The first time you save a record, the assistant asks for your timezone, for
+The first time you save a record, the MCP app asks for your timezone, for
 example `Europe/London`, so that records carry your local date and time. It
 does not need your city or location.
 
@@ -152,34 +154,34 @@ The four addresses offer the same ten tools.
 | Tool | What it does | Changes data |
 | --- | --- | --- |
 | `tinycloud_connect` | Checks the connection and returns an approval link when one is needed | No |
-| `tinycloud_apps_context` | Returns your apps, your local time, your saved timezone and the rules for handling records. Saves your timezone when the assistant passes one | Only your timezone setting |
+| `tinycloud_apps_context` | Returns your TinyCloud apps, your local time, your saved timezone and the rules for handling records. Saves your timezone when the MCP app passes one | Only your timezone setting |
 | `tinycloud_apps_read` | Lists the records in a folder, or reads up to 100 records at a time, by name or by date | No |
 | `tinycloud_apps_write` | Creates, replaces, moves or deletes up to 10 records in one call | Yes |
-| `tinycloud_apps_query` | Refreshes the searchable copy of one app, then runs one read-only query over it | Only the searchable copy |
-| `tinycloud_knowledge_list` | Lists your installed apps that have notes for assistants | No |
-| `tinycloud_knowledge_read` | Reads an installed app's notes, one at a time | No |
-| `tinycloud_sql_schema_inspect` | Lists the tables and columns of one installed app's database | No |
-| `tinycloud_sql_query` | Runs one read-only query on one installed app's database and returns up to 1,000 rows | No |
-| `tinycloud_sql_execute` | Adds, changes or deletes rows in one installed app's database, one statement per call | Yes |
+| `tinycloud_apps_query` | Refreshes the searchable copy for one TinyCloud app, then runs one read-only query over it | Only the searchable copy |
+| `tinycloud_knowledge_list` | Lists your installed TinyCloud apps that have notes for MCP apps | No |
+| `tinycloud_knowledge_read` | Reads an installed TinyCloud app's notes, one at a time | No |
+| `tinycloud_sql_schema_inspect` | Lists the tables and columns of one installed TinyCloud app's database | No |
+| `tinycloud_sql_query` | Runs one read-only query on one installed TinyCloud app's database and returns up to 1,000 rows | No |
+| `tinycloud_sql_execute` | Adds, changes or deletes rows in one installed TinyCloud app's database, one statement per call | Yes |
 
-The three SQL tools work only with databases of installed apps. On every call
-the connector checks that the app has notes for assistants, and it refuses any
-other database.
+The three SQL tools work only with databases of installed TinyCloud apps. On
+every call the connector checks that the TinyCloud app has notes for MCP apps.
+It refuses any other database.
 
-Your assistant may ask you to confirm a tool before it runs. That confirmation
-is the assistant's own; it does not replace an approval in OpenKey.
+Your MCP app may ask you to confirm a tool before it runs. That confirmation
+comes from the MCP app and does not replace an approval in OpenKey.
 
 ## How records are kept
 
-- An **app** is a group of records, such as todos. Each app has a short
-  description of its record kinds, which the assistant creates the first time
-  and reads before it writes.
+- A **TinyCloud app** can hold a group of records, such as todos. Each group
+  has a short description of its record kinds. The MCP app creates it the
+  first time and reads it before it writes.
 - A record has a key, a version, a time and your data. The connector adds who
   wrote it.
-- Before changing a record, the assistant reads it. If the record changed in
-  the meantime, TinyCloud refuses the change and the assistant reads it again.
+- Before changing a record, the MCP app reads it. If the record changed in
+  the meantime, TinyCloud refuses the change and the MCP app reads it again.
   It never overwrites a newer version silently. A deletion is checked the same
-  way when the assistant passes the version it read.
+  way when the MCP app passes the version it read.
 - Deleting a record removes it from lists and reads. The storage node may keep
   the bytes of earlier versions.
 
@@ -187,85 +189,93 @@ is the assistant's own; it does not replace an approval in OpenKey.
 
 Reading records one folder at a time is slow for questions such as "how many
 did I finish this month?". For those, the connector can keep a searchable copy
-of one app's records.
+of one TinyCloud app's records.
 
-- It is optional and needs its own approval.
-- That approval covers more than the copy. It also lets the assistant read, add,
-  change and delete that app's records. For older records, it covers the older
-  records of all your apps. If you already approved changes to those records, it
-  asks only for the copy.
-- It is a copy. Your records stay the source of truth, and asking a question
-  never changes them.
-- The assistant turns your question into one search that can only read the copy.
-- The first question about an app builds the copy and can take several seconds.
+- The copy is optional and needs its own approval.
+- The approval lets the MCP app read that TinyCloud app's original records
+  and read and change the copy. It cannot change or delete original records
+  with this approval.
+- If the MCP app already has permission to read the records, it asks only for
+  the access it still needs for the copy.
+- For older records, approval to read the originals covers one TinyCloud app.
+  The searchable copy itself is shared across all older TinyCloud apps.
+- Your original records stay the source of truth. Asking a question never
+  changes them.
+- The MCP app turns your question into one search that can only read the copy.
+- The first question about a TinyCloud app builds the copy and can take several
+  seconds.
 
 ## What the connector cannot do
 
 - Read or write secrets.
 - Read or write files and key-value data, other than personal records and the
-  notes of installed apps.
-- Run SQL against a database that does not belong to an installed app, or change
-  the tables of one that does.
+  notes of installed TinyCloud apps.
+- Run general SQL tools against a database that does not belong to an installed
+  TinyCloud app, or change the tables of one that does.
 - Create share links or publish files.
 - Make payments or generate images, audio or video.
 
 ## Privacy
 
 <Warning>
-The connector and your assistant both see the data they work with. The
+The connector and your MCP app both see the data they work with. The
 connector receives each tool call and its result in plain text, and your
-assistant may keep what it was shown. Read
+MCP app may keep what it was shown. Read
 [Security and trust](/concepts/security-and-trust) before you connect.
 </Warning>
 
 - Do not keep passwords, API keys, payment-card numbers, government
   identifiers or protected health information in personal records.
-- For each tool call, the connector's logs hold the tool name, the assistant's
-  address, the outcome, the duration and how many saved approvals were used.
-  They do not hold keys, values or queries.
-- Disconnecting the connector in your assistant does not delete your records.
+- For each tool call, the connector's logs hold the tool name, the address the
+  MCP app used, the outcome, the duration and how many saved approvals were
+  used. They do not hold keys, values or queries.
+- Disconnecting the connector in your MCP app does not delete your records.
 - The [privacy policy](https://tinycloud.xyz/privacy) describes how TinyCloud
   handles your account and content.
 
 ## Remove access
 
-- **In your assistant:** disconnect or remove the TinyCloud connector.
-- **In OpenKey:** sign in at [openkey.so](https://openkey.so) and open
-  **Settings**. Under **Apps & Access**, find the assistant, choose
-  **Disconnect** next to **MCP access**, then **Disconnect app**. Its access
-  usually ends within a minute and always within five.
+To end an MCP app's access, disconnect it in OpenKey:
 
-Disconnecting does not end your approvals: the connector keeps them until it
-cleans up after six days without use, so if you add the assistant again soon, it
-may not ask you again.
+1. Sign in at [openkey.so](https://openkey.so) and open **Settings**.
+2. Under **Apps & Access**, find the MCP app. Choose **Disconnect** next to
+   **MCP access**, then **Disconnect app**.
+
+This also ends its approvals, usually within a minute while it is in use.
+Otherwise it can take about 15 minutes. Access already passed on, such as
+through a share, can go on. If you connect it again, you approve again.
+
+Then remove the TinyCloud connector in your MCP app too. Removing it only
+there doesn't end your approvals right away.
 
 - **To stop renewal:** in the same place in OpenKey, look under **Other renewing
-  permissions**, not under the assistant, and choose **Stop renewal**. If
-  OpenKey shows an entry called TinyCloud, the renewals can appear there instead.
-  One row can combine several approvals, such as those for different installed
-  apps or for other assistants, and stopping it stops them all. An approval still
-  runs to the end of its first 30 days. If those have passed, it ends right away.
+  permissions**, usually not under the MCP app, and choose **Stop renewal**.
+  If OpenKey shows an entry called TinyCloud, the renewals can appear there
+  instead. One row can combine several approvals, such as those for different
+  installed TinyCloud apps or other MCP apps, and stopping it stops them all.
+  An approval still runs to the end of its first 30 days. If those have passed,
+  it ends right away.
 - **To end an approval early:** sign in at
   [account.tinycloud.xyz/delegations](https://account.tinycloud.xyz/delegations).
   Under **Granted by you**, find the approval by the data it covers, because the
-  assistant's name may not be shown. Choose **Revoke**, then **Revoke
+  MCP app's name may not be shown. Choose **Revoke**, then **Revoke
   delegation**. This also stops its renewal, and you cannot undo it.
 
 ## If something goes wrong
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
-| "TinyCloud approval is required" with a link | The connector needs an approval | Open the link, approve, then tell the assistant to continue |
-| "This approval link is unavailable" | The link expired or was already used | Ask the assistant to try again and open the new link it shows you |
+| "This MCP app needs your approval to use your TinyCloud. Your saved data isn't affected." | The MCP app needs connection approval. The connect tool can also say "TinyCloud approval is required" | Open the link, approve, then tell the MCP app to continue |
+| "This approval link is unavailable" | The link expired or was already used | Ask the MCP app to try again and open the new link it shows you |
 | `AUTH_REQUIRED` or `SESSION_NOT_FOUND` | You have not approved the connection yet, or that approval has ended | Open the link in the answer and approve. Signing in again does not replace the approval |
-| `INPUT_INVALID` | The assistant sent something the tool does not accept. The message names the field | Ask the assistant to correct it and try again |
-| "No installed app index found" | That app has no notes for assistants, so the connector cannot open its database | Ask the assistant which installed apps it can work with |
-| `TIMEZONE_REQUIRED` | No timezone is saved yet | Tell the assistant your timezone |
-| `CHANGED` | The record changed since it was read | Ask the assistant to read it again, then repeat the change |
+| `INPUT_INVALID` | The MCP app sent something the tool does not accept. The message names the field | Ask the MCP app to correct it and try again |
+| "No installed app index found" | The TinyCloud app has no notes for MCP apps, so the connector cannot open its database | Ask the MCP app which installed TinyCloud apps it can work with |
+| `TIMEZONE_REQUIRED` | No timezone is saved yet | Tell the MCP app your timezone |
+| `CHANGED` | The record changed since it was read | Ask the MCP app to read it again, then repeat the change |
 | `COPY_PARTIAL` | The searchable copy is not complete yet, so the answer is not either | Ask the same question again |
 | `STORAGE_QUOTA_EXCEEDED` | Your TinyCloud storage is full. Nothing was saved | Free up space at [account.tinycloud.xyz/storage](https://account.tinycloud.xyz/storage) |
 
 For anything else, write to [team@tinycloud.xyz](mailto:team@tinycloud.xyz) or
 see [tinycloud.xyz/support](https://tinycloud.xyz/support). Say which
-assistant you used and what happened. Do not send passwords, codes or approval
+MCP app you used and what happened. Do not send passwords, codes or approval
 links.
