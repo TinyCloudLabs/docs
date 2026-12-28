@@ -37,7 +37,7 @@ https://docs.tinycloud.xyz/#privacy-at-a-glance.
 
 Client setup/status: https://docs.tinycloud.xyz/cli/mcp#choose-your-client.
 ChatGPT, Claude, Grok and Muse each have their own MCP address, listed there;
-other remote clients use the general address below. All use OAuth.
+other remote MCP apps use the general address below. All use OpenKey sign-in.
 For ChatGPT's current custom-connection form and account/workspace availability,
 follow https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt.
 This is not a claim of published ChatGPT app status or verified mobile UI.
@@ -54,16 +54,17 @@ Windows installation and PATH repair: https://docs.tinycloud.xyz/cli/overview#wi
 Agents that can install and run the CLI start at
 https://agents.tinycloud.xyz/onboarding: it installs the CLI and its skill and
 runs `tinycloud onboard`, the one sign-in and starting grant. Otherwise,
-clients supporting Streamable HTTP MCP and OAuth can use hosted MCP at
+MCP apps supporting Streamable HTTP and OpenKey OAuth can use hosted MCP at
 `https://mcp.tinycloud.xyz/mcp`. Meetings are available through the CLI.
 
-TinyCloud MCP supports two transports. Remote MCP clients (for example Claude
-app and ChatGPT custom connections) use OpenKey OAuth.
+TinyCloud MCP supports two transports. Remote MCP apps use OpenKey OAuth.
+Each approval belongs to one connected MCP app at one address. Another MCP app
+needs its own approvals, even at the same address.
 Hosted mode exposes 24 tools at the general address, plus `connect_account`
 until the account is connected: it adds four personal-record tools to the
 23-tool local surface and omits the local-only `import_auth_grant`,
-`check_secrets_status` and `share_email`. The four assistants' own addresses
-have ten tools each. Local clients install `@tinycloud/mcp` alongside
+`check_secrets_status` and `share_email`. The ChatGPT, Claude, Grok and Muse
+addresses have ten tools each. For local stdio, install `@tinycloud/mcp` alongside
 `@tinycloud/cli` and run its stdio server; MCP is not a `tc` subcommand.
 
 On the general address, use `open_share` to open a link and `manage_shares` to
@@ -88,13 +89,14 @@ returns rules, catalog, local time, timezone and fast-copy state;
 `read_app_records` lists prefixes and reads records with ETags;
 `write_app_records` runs 1–10 ordered create, conditional edit, move or
 delete operations; `query_app_records` refreshes the optional fast copy and
-queries selected kinds. All four are hosted-only. On the assistants' own
-addresses they are `tinycloud_apps_context`, `tinycloud_apps_read`,
+queries selected kinds. All four are hosted-only. On the ChatGPT, Claude, Grok
+and Muse addresses they are `tinycloud_apps_context`, `tinycloud_apps_read`,
 `tinycloud_apps_write` and `tinycloud_apps_query`.
-Each app's records use one get/list/put/delete prefix grant under
-`xyz.tinycloud.tinyapps.<app>/` in `applications`. Older records under
-`xyz.tinycloud.agent-data/` in `default` share one grant. Generic KV exact
-scopes are unchanged.
+Ordinary read (get/list) and change (get/list/put/delete) approvals cover
+the TinyCloud app's folder under `xyz.tinycloud.tinyapps.<app>/` in
+`applications`. Outside of search, older records under
+`xyz.tinycloud.agent-data/` in `default` share one grant and stay there.
+Generic KV exact scopes are unchanged.
 Ask for an IANA timezone once, not a city or precise location. Fresh ETags protect
 edits; `CHANGED` means re-read, not overwrite. Inspect every write outcome and
 completed move step, and report partial success rather than replaying a batch.
@@ -103,12 +105,17 @@ In Claude, under Customize → Connectors → TinyCloud, `tinycloud_apps_write`,
 does not replace OpenKey approval.
 
 Offer “a fast, searchable copy of your records” for larger questions, after
-answering from KV when no copy is approved. It is optional and separately
-approved; that approval also covers reading, adding, changing and deleting that
-app's records, and for older records all of them. KV remains the source of
-truth. Developer detail: the exact SQL database is
-`xyz.tinycloud.tinyapps.<app>/index`, or `xyz.tinycloud.agent-data.index` for
-older records, with read/write/schema authority.
+answering from KV when no copy is approved. The copy is optional and needs
+its own approval. The approval lets the MCP app read one TinyCloud app's
+original records and read and change the copy. It does not let the MCP app
+change or delete original records. Older TinyCloud apps share a copy, but
+search approval to read their originals is per TinyCloud app. KV remains the
+source of truth. Asking a question may refresh the copy, but never changes
+the original records. The exact SQL database is `xyz.tinycloud.tinyapps.<app>/index`,
+or `xyz.tinycloud.agent-data.index` for older records, with read/write/schema
+authority. The approval also allows updates to the copy's status for that
+TinyCloud app.
+
 `COPY_PARTIAL` is an ok result listing remaining kinds; the next query resumes.
 A nonretryable `NODE_ERROR` with `error.details.reason: "copy_unavailable"`
 requires the node team; answer from KV rather than retrying the copy.
@@ -116,10 +123,14 @@ requires the node team; answer from KV rather than retrying the copy.
 Production compose sets `TC_MCP_DELEGATION_EXPIRY=30d` and
 `TC_MCP_APPROVAL_TTL_SECONDS=900`. Standalone defaults are `30d` and 300
 seconds. `TC_HOST` defaults to `https://tee.node.tinycloud.xyz`.
-Missing/expired sessions return a fresh connect link in `error.details`;
-missing/expired grants return an `authority_required` link. Unless they reach a
-secret, approvals can renew by themselves for up to 90 days if the owner leaves
-renewal on; otherwise renew through owner approval; stop if declined.
+When a tool needs connection approval, it can say: "This MCP app needs your
+approval to use your TinyCloud. Your saved data isn't affected." The approval
+link is in `error.details.approvalUrl`. Other missing or expired approvals
+return an `authority_required` link. Ordinary approvals can renew for up to 90
+days if the owner leaves renewal on. Approvals that reach secrets or decryption
+last at most one hour and do not renew. If an approval ends, the owner needs to
+approve again. Stop if the owner declines.
+Disconnecting an MCP app in OpenKey ends its approvals and, at the general address, its change notices.
 
 Hosted text carries readable canonical JSON alongside structuredContent,
 except successful secret values remain structured-only. Read-only results over
@@ -210,7 +221,7 @@ Complete readable pages:
 ## Entry points
 
 - `/` - Homepage and reader-journey selector
-- `https://mcp.tinycloud.xyz/mcp` - Hosted Streamable HTTP MCP connector for remote clients
+- `https://mcp.tinycloud.xyz/mcp` - Hosted Streamable HTTP connector for remote MCP apps
 - `https://docs.tinycloud.xyz/cli/mcp` - Hosted and local MCP setup and tool reference
 - `https://docs.tinycloud.xyz/guides/assistant-connector` - The connector at the ChatGPT, Claude, Grok and Muse addresses, with ten tools for personal records and installed apps' data: connect, approvals, tools, limits, removing access
 - `https://docs.tinycloud.xyz/guides/access-and-explore-my-tinycloud` - Agent account discovery, safe KV CRUD, and SQLite operations
@@ -268,7 +279,7 @@ Complete readable pages:
 ## Operate
 
 - `/cli/overview`
-- `https://docs.tinycloud.xyz/cli/mcp` - Hosted Streamable HTTP MCP with 24 tools at the general address, the assistants' own addresses, and local stdio MCP with 23 tools
+- `https://docs.tinycloud.xyz/cli/mcp` - Hosted Streamable HTTP MCP at the general address (24 tools) and the ChatGPT, Claude, Grok and Muse addresses; local stdio MCP (23 tools)
 - `/cli/account` - Read-only live account space and application discovery commands
 - `/cli/authentication`
 - `/cli/storage`
