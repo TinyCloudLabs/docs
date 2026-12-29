@@ -284,7 +284,6 @@ Complete readable pages:
 - `/cli/authentication`
 - `/cli/storage`
 - `/cli/sql`
-- `/cli/duckdb`
 - `/cli/spaces`
 - `/cli/secrets`
 - `/cli/delegations`

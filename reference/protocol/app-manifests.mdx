@@ -225,7 +225,8 @@ the app prefix. Higher tiers add more capabilities:
 
 - standard: KV read/write/delete/list/metadata and SQL read/write
 - admin: standard plus SQL schema
-- all: admin plus DuckDB read/write
+- all: admin plus `tinycloud.duckdb` read/write, which works only on a node
+  built with DuckDB; use the standard or admin tier instead
 
 The SDK also adds `tinycloud.capabilities/read` separately for each requested
 space so capability introspection stays space-scoped.

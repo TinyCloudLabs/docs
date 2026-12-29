@@ -1,28 +1,18 @@
 ---
 title: "DuckDB"
-description: "Query, export, and import DuckDB databases"
+description: "TinyCloud's hosted node, container images, and release archives don't support DuckDB databases from version 1.26.67"
 icon: "database-zap"
 sidebarTitle: "DuckDB"
 ---
 
-<Badge>Beta</Badge>
+From version 1.26.67, TinyCloud's hosted node and container images don't support DuckDB databases, and neither do the release archives. Use a SQL database instead. SQL databases and files aren't affected.
 
-Use `tc duckdb` when you need DuckDB-specific query behavior instead of SQLite.
+## If you run your own node
 
-## Commands
+Before you update, stop the node and back up its database and its DuckDB folder (`storage.duckdb.path`). The update keeps DuckDB data stored in the node's database, and DuckDB files on volumes you keep. Files that exist only inside the old container are lost when that container is removed.
 
-```bash
-tc duckdb query "SELECT count(*) FROM events" --db analytics
-tc duckdb execute "CREATE TABLE events (type VARCHAR)" --db analytics
-tc duckdb describe --db analytics
-tc duckdb export --db analytics --output analytics.duckdb
-tc duckdb import analytics.duckdb --db analytics
-```
+To keep using DuckDB for now, stay on the 1.26.66 container image or build the node with the `duckdb` feature.
 
-## Notes
+## Related documentation
 
-- `--db` chooses the DuckDB database name
-- `--params` binds JSON-array parameters to `?` placeholders
-- `query` and `describe` emit JSON with `--json`
-
-DuckDB is beta. Prefer `tc sql` for ordinary application data unless you specifically need DuckDB.
+- [SQL](/cli/sql) shows how to query and manage SQL databases from the terminal.

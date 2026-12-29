@@ -15,6 +15,14 @@ const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/;
 const USER_AGENT = "tinycloud-docs-sync-capabilities";
 const LOCAL_REGISTRY = process.env.TINYCLOUD_CAPABILITIES_PATH;
 const CHECK = process.argv.includes("--check");
+// Text shown under a service's heading, above its table.
+const SERVICE_NOTES = {
+  "tinycloud.duckdb": [
+    "<Note>",
+    "  From version 1.26.67, TinyCloud's hosted node, container images, and release archives don't support DuckDB databases, so these abilities can't be used there. Use `tinycloud.sql` instead. The names stay listed because existing signed permissions can contain them. Those permissions stay valid for the other abilities they include.",
+    "</Note>",
+  ],
+};
 
 function assertCommitSha(sha, context) {
   if (typeof sha !== "string" || !COMMIT_SHA_PATTERN.test(sha)) {
@@ -184,6 +192,7 @@ function render({ registry, sourceGitSha, sourceHash }) {
     lines.push(
       `## \`${service}\``,
       "",
+      ...(SERVICE_NOTES[service] ? [...SERVICE_NOTES[service], ""] : []),
       "| Ability | Status | Relationship | Registry note |",
       "| --- | --- | --- | --- |",
     );
