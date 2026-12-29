@@ -49,6 +49,10 @@ The ability states **what** a delegate may do. The resource URI and capability c
 
 ## `tinycloud.duckdb`
 
+<Note>
+  From version 1.26.67, TinyCloud's hosted node, container images, and release archives don't support DuckDB databases, so these abilities can't be used there. Use `tinycloud.sql` instead. The names stay listed because existing signed permissions can contain them. Those permissions stay valid for the other abilities they include.
+</Note>
+
 | Ability | Status | Relationship | Registry note |
 | --- | --- | --- | --- |
 | `tinycloud.duckdb/*` | active | Implies `tinycloud.duckdb/read`, `tinycloud.duckdb/write`, `tinycloud.duckdb/admin`, `tinycloud.duckdb/import`, `tinycloud.duckdb/export` | Per-service wildcard. Matched node-side as admin-equivalent (routes/mod.rs:2140, duckdb/parser.rs:29) and as write+admin in validate_sql; recognized by preferred_database_ability (routes/mod.rs:2118). Live in the SDK root delegation grant (TinyCloudNode.ts ~2279). Implies every concrete active duckdb action. |

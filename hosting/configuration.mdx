@@ -40,7 +40,9 @@ If you leave local paths unset, the node resolves them under `storage.datadir`:
 
 - `caps.db` for the SQL database
 - `blocks/` for local block storage
-- `sql/` and `duckdb/` for database artifacts
+- `sql/` for database artifacts
+
+From version 1.26.67, TinyCloud's container images don't open DuckDB databases. If you have a `duckdb/` folder from an earlier version, read the [DuckDB](/cli/duckdb) page before you update.
 
 ## Keys
 

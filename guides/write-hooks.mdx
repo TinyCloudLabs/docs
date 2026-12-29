@@ -176,7 +176,7 @@ Each POST body is one write event:
 | `type` | `"write"` | Event kind |
 | `id` | `string` | Stable event identifier |
 | `space` | `string` | Affected TinyCloud space |
-| `service` | `string` | `kv`, `sql`, or `duckdb` |
+| `service` | `string` | `kv` or `sql`; also `duckdb` for a write made on a node with DuckDB |
 | `ability` | `string` | Capability for the write, such as `tinycloud.kv/put` |
 | `path` | `string` (optional) | Affected key or database path |
 | `actor` | `string` | DID that performed the write |
