@@ -162,6 +162,7 @@
             "group": "Hosting",
             "pages": [
               "hosting/overview",
+              "hosting/personal-node",
               "hosting/mcp",
               "hosting/configuration",
               "hosting/sovereignty",

@@ -4,15 +4,24 @@ description: "Install, host, troubleshoot, and wire OpenKey without mixing in pr
 icon: "wrench"
 ---
 
-Use this page to choose between deploying a TinyCloud node, operating a managed
-node from the CLI, and adding OpenKey-backed sign-in. These are separate paths;
-you do not need to complete all three.
+Use this page to choose between running a personal node, deploying a TinyCloud
+node, operating a managed node from the CLI, and adding OpenKey-backed sign-in.
+These are separate paths; you do not need to complete all of them.
+
+## Run a personal node
+
+To run a node for yourself on your own computer or server, use
+[Run a personal node with the CLI](/hosting/personal-node). `tinycloud setup`
+installs and starts the node and keeps it running in the background. The guide
+takes you from there to your private Tailscale network and your storage
+settings.
 
 ## Deploy a node
 
-Go directly to [Docker deployment](/hosting/docker) for the documented
-end-to-end path. Run the container and verify `/healthz` before changing the
-database, block storage, or telemetry setup.
+For a node that apps and people anywhere can reach over HTTPS, go directly to
+[Docker deployment](/hosting/docker) for the documented end-to-end path. Run
+the container and verify `/healthz` before changing the database, block
+storage, or telemetry setup.
 
 After the node starts:
 
@@ -24,8 +33,9 @@ After the node starts:
 ## Operate from the CLI
 
 If you are using an existing node, start with the [CLI overview](/cli/overview),
-then sign in and follow the KV command path. The CLI is a client and operations
-tool; installing it does not install or run a TinyCloud node.
+then sign in and follow the KV command path. Installing the CLI doesn't install
+a node by itself; `tinycloud setup` does, as described in
+[Run a personal node with the CLI](/hosting/personal-node).
 
 To send files to people, use [Share files](/cli/share). To set up an agent,
 follow [agents.tinycloud.xyz/onboarding](https://agents.tinycloud.xyz/onboarding).
